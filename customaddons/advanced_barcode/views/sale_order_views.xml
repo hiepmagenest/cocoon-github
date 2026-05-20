@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_order_form_advanced_barcode" model="ir.ui.view">
+        <field name="name">sale.order.form.advanced.barcode</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='client_order_ref']" position="after">
+                <field name="tracking_number"/>
+                <field name="marketplace_status"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_list_advanced_barcode" model="ir.ui.view">
+        <field name="name">sale.order.list.advanced.barcode</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="client_order_ref" position="after">
+                <field name="tracking_number" optional="show"/>
+                <field name="marketplace_status" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_order_search_advanced_barcode" model="ir.ui.view">
+        <field name="name">sale.order.search.advanced.barcode</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="filter_domain">
+                    ['|', '|', '|',
+                        ('name', 'ilike', self),
+                        ('client_order_ref', 'ilike', self),
+                        ('tracking_number', 'ilike', self),
+                        ('partner_id', 'child_of', self)]
+                </attribute>
+            </field>
+        </field>
+    </record>
+
+</odoo>

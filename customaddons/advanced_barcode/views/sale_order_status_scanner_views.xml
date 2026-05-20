@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_sale_order_status_scanner_form" model="ir.ui.view">
+        <field name="name">sale.order.status.scanner.form</field>
+        <field name="model">sale.order.status.scanner</field>
+        <field name="arch" type="xml">
+            <form string="Order Status Scanner" create="false" edit="false" delete="false">
+                <field name="_barcode_scanned" widget="barcode_handler"/>
+                <field name="found" invisible="1"/>
+                <field name="last_barcode" invisible="1"/>
+                <!-- <field name="currency_id" invisible="1"/> -->
+
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <i class="fa fa-barcode me-2"/>Order Status Scanner
+                        </h1>
+                        <p class="text-muted">
+                            Scan a barcode (tracking number or order reference) to display the matching sale order.
+                        </p>
+                    </div>
+                    <div class="d-flex justify-content-center my-3">
+                        <field name="_barcode_scanned" widget="mobile_barcode_handler" nolabel="1"/>
+                    </div>
+                    <div class="text-center py-4 my-3 bg-light rounded shadow-sm"
+                         invisible="not found">
+                        <div class="display-3 fw-bold text-primary text-break">
+                            <field name="order_name" readonly="1" nolabel="1"/>
+                            <span>: </span>
+                            <field name="marketplace_status" readonly="1" nolabel="1"
+                                   placeholder="—"/>
+                        </div>
+                    </div>
+                    <div class="alert alert-danger text-center fs-4 fw-bold my-3" role="alert"
+                         invisible="found or not last_barcode">
+                        <i class="fa fa-exclamation-triangle me-2"/>
+                        No order matched the scanned barcode.
+                    </div>
+                    <!--
+                    Order details + Order Lines — disabled for fast continuous scanning.
+                    Uncomment (and re-add `<field name="currency_id" invisible="1"/>` above)
+                    to restore the full details panel.
+                    <group invisible="not order_id">
+                        <group string="Order">
+                            <field name="order_id" readonly="1"/>
+                            <field name="order_state" widget="badge"
+                                   decoration-success="order_state == 'sale'"
+                                   decoration-info="order_state == 'draft'"
+                                   decoration-primary="order_state == 'sent'"
+                                   decoration-muted="order_state == 'cancel'"
+                                   decoration-warning="order_state == 'done'"
+                                   readonly="1"/>
+                            <field name="invoice_status" widget="badge"
+                                   decoration-success="invoice_status == 'invoiced'"
+                                   decoration-info="invoice_status == 'to invoice'"
+                                   decoration-warning="invoice_status == 'upselling'"
+                                   readonly="1"/>
+                            <field name="tracking_number" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="user_id" readonly="1"/>
+                        </group>
+                        <group string="Dates and Amounts">
+                            <field name="date_order" readonly="1"/>
+                            <field name="commitment_date" readonly="1"/>
+                            <field name="amount_untaxed" readonly="1"/>
+                            <field name="amount_tax" readonly="1"/>
+                            <field name="amount_total" readonly="1" class="oe_subtotal_footer_separator"/>
+                        </group>
+                    </group>
+                    <notebook invisible="not order_id">
+                        <page string="Order Lines" name="order_lines">
+                            <field name="order_line_ids" readonly="1">
+                                <list create="false" edit="false" delete="false">
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="product_uom_qty" string="Ordered"/>
+                                    <field name="qty_delivered" string="Delivered" optional="show"/>
+                                    <field name="qty_invoiced" string="Invoiced" optional="show"/>
+                                    <field name="product_uom_id" string="UoM" groups="uom.group_uom"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    -->
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>
