@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tiktok_config,access_tiktok_config,model_tiktok_config,base.group_system,1,1,1,1
+access_tiktok_webhook_config,access_tiktok_webhook_config,model_tiktok_webhook_config,base.group_system,1,1,1,1
+access_get_order_details,access_get_order_details,model_get_order_details,base.group_system,1,1,1,1
+access_tiktok_webhook_queue,access_tiktok_webhook_queue,model_tiktok_webhook_queue,base.group_system,1,1,1,1
+access_tiktok_category,access_tiktok_category,model_tiktok_category,base.group_system,1,1,1,1

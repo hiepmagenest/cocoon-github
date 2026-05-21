@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <data>
+        <record id="ir_cron_refresh_token_api_tiktok" model="ir.cron">
+            <field name="name">Tiktok: Refresh token api tiktok</field>
+            <field name="model_id" ref="advanced_tiktok_integration.model_tiktok_config"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_refresh_access_token()</field>
+            <field name="active" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">5</field>
+            <field name="interval_type">days</field>
+        </record>
+
+        <record id="ir_cron_get_order_list_tiktok" model="ir.cron">
+            <field name="name">Tiktok: Get order list from tiktok</field>
+            <field name="model_id" ref="advanced_tiktok_integration.model_tiktok_config"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_get_order_list()</field>
+            <field name="active" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">15</field>
+            <field name="interval_type">minutes</field>
+        </record>
+
+        <record id="ir_cron_update_product_inventory_quantities_from_tiktok" model="ir.cron">
+            <field name="name">Tiktok: Update product inventory quantities to tiktok</field>
+            <field name="model_id" ref="advanced_tiktok_integration.model_tiktok_config"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_update_product_inventory_quantites_to_tiktok(create_log=True)</field>
+            <field name="active" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">minutes</field>
+            <field name="priority" eval="9"/>
+        </record>
+
+        <record id="ir_cron_process_queue_tiktok" model="ir.cron">
+            <field name="name">Tiktok: Process queue tiktok</field>
+            <field name="model_id" ref="advanced_tiktok_integration.model_tiktok_config"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_process_webhook_queue()</field>
+            <field name="active" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">minutes</field>
+            <field name="priority" eval="9"/>
+        </record>
+    </data>
+</odoo>

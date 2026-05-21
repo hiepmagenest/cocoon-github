@@ -1,0 +1,27 @@
+from odoo import models, fields
+
+
+class StockPickingInherit(models.Model):
+    _inherit = 'stock.picking'
+
+    attachment_id_awb = fields.Many2one(
+        comodel_name='ir.attachment',
+        string='AWB Attachment',
+    )
+    label_qty = fields.Integer(
+        string='Number of Labels',
+        help='Number of labels to print for this transfer',
+    )
+
+    @staticmethod
+    def _awb_notification(message, notif_type='danger', title=None, sticky=False):
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': title or ('Error' if notif_type == 'danger' else 'Success'),
+                'message': message,
+                'type': notif_type,
+                'sticky': sticky,
+            },
+        }

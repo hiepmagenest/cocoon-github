@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- List View -->
+        <record id="tiktok_category_list_view" model="ir.ui.view">
+            <field name="name">tiktok.category.list.view</field>
+            <field name="model">tiktok.category</field>
+            <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_category_list_view"/>
+            <field name="mode">primary</field>
+            <field name="arch" type="xml">
+                <list position="attributes">
+                    <attribute name="string">Tiktok Categories</attribute>
+                </list>
+                <field name="external_id" position="after">
+                    <field name="tiktok_parent_id"/>
+                </field>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="tiktok_category_form_view" model="ir.ui.view">
+            <field name="name">tiktok.category.form.view</field>
+            <field name="model">tiktok.category</field>
+            <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_category_form_view"/>
+            <field name="mode">primary</field>
+            <field name="arch" type="xml">
+                <form position="attributes">
+                    <attribute name="string">Tiktok Category</attribute>
+                </form>
+                <field name="external_id" position="after">
+                    <field name="tiktok_parent_id"/>
+                </field>
+            </field>
+        </record>
+
+        <!-- Search View -->
+        <record id="tiktok_category_search_view" model="ir.ui.view">
+            <field name="name">tiktok.category.search.view</field>
+            <field name="model">tiktok.category</field>
+            <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_category_search_view"/>
+            <field name="mode">primary</field>
+            <field name="arch" type="xml">
+                <field name="external_id" position="after">
+                    <field name="tiktok_parent_id"/>
+                </field>
+                <filter name="group_by_complete_name" position="after">
+                    <filter name="group_by_tiktok_parent_id" string="Parent Category" context="{'group_by': 'tiktok_parent_id'}"/>
+                </filter>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="tiktok_category_action" model="ir.actions.act_window">
+            <field name="name">Tiktok Categories</field>
+            <field name="res_model">tiktok.category</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[]</field>
+            <field name="context">{}</field>
+            <field name="search_view_id" ref="tiktok_category_search_view"/>
+        </record>
+
+        <!-- Menu -->
+        <menuitem name="Categories" id="tiktok_category_menu"
+                  parent="tiktok_config_root_menu"
+                  action="tiktok_category_action"
+                  sequence="30"/>
+
+    </data>
+</odoo>

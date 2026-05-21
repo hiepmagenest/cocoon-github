@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_shopee_config,access_shopee_config,model_shopee_config,base.group_system,1,1,1,1
+access_shopee_fetch_specific_order_wizard,access_shopee_fetch_specific_order_wizard,model_shopee_fetch_specific_order_wizard,base.group_system,1,1,1,1
+access_shopee_webhook_queue,access_shopee_webhook_queue,model_shopee_webhook_queue,base.group_system,1,1,1,1
+access_shopee_category,access_shopee_category,model_shopee_category,base.group_system,1,1,1,1

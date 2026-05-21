@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="tiktok_webhook_queue_form_view" model="ir.ui.view">
+            <field name="name">tiktok.webhook.queue.form.view</field>
+            <field name="model">tiktok.webhook.queue</field>
+            <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_webhook_queue_form_view"/>
+            <field name="mode">primary</field>
+        </record>
+
+        <record id="tiktok_webhook_queue_tree_view" model="ir.ui.view">
+            <field name="name">tiktok.webhook.queue.tree.view</field>
+            <field name="model">tiktok.webhook.queue</field>
+            <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_webhook_queue_tree_view"/>
+            <field name="mode">primary</field>
+        </record>
+
+
+        <record id="tiktok_webhook_queue_action" model="ir.actions.act_window">
+            <field name="name">Tiktok Webhook Queue</field>
+            <field name="res_model">tiktok.webhook.queue</field>
+            <field name="view_mode">search,list,form</field>
+            <field name="domain">[]</field>
+            <field name="context">{}</field>
+        </record>
+
+        <menuitem name="Webhook Queue" id="tiktok_webhook_queue_menu"
+                  parent="tiktok_config_root_menu" action="tiktok_webhook_queue_action"
+                  sequence="20"/>
+    </data>
+</odoo>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="res_config_settings_tiktok_view_form_inherit" model="ir.ui.view">
+            <field name="name">res.config.settings.view.form.inherit.odoo.popular</field>
+            <field name="model">res.config.settings</field>
+            <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//form//app[@name='odoo_popular']" position="inside">
+                    <block title="Tiktok" name="tiktok">
+                        <setting>
+                            <div class="content-group">
+                                <div class="row mt16">
+                                    <label for="tiktok_url" string="Tiktok URL" class="col-lg"/>
+                                    <field name="tiktok_url"/>
+                                </div>
+                                <div class="row">
+                                    <label for="tiktok_service_id" string="Tiktok Service ID" class="col-lg"/>
+                                    <field name="tiktok_service_id"/>
+                                </div>
+                                <div class="row">
+                                    <label for="tiktok_app_key" string="Tiktok App Key" class="col-lg"/>
+                                    <field name="tiktok_app_key"/>
+                                </div>
+                                <div class="row">
+                                    <label for="tiktok_app_secret" string="Tiktok App Secret" class="col-lg"/>
+                                    <field name="tiktok_app_secret"/>
+                                </div>
+                                <div class="mt16">
+                                    <field name="is_tiktok_authorization" invisible="1"/>
+                                    <button name="test_connection_to_tiktok" type="object" string="Test Connection"
+                                            class="btn-link" icon="oi-arrow-right" invisible="not is_tiktok_authorization"/>
+
+                                    <button name="authorization_to_tiktok" type="object" string="Authorization to tiktok"
+                                            class="btn-link" icon="oi-arrow-right" invisible="is_tiktok_authorization"/>
+                                </div>
+                                <div class="row">
+                                    <label for="tiktok_percentage_of_available_inventory"
+                                           string="Percentage (%) of available inventory synced" class="col-lg"/>
+                                    <field name="tiktok_percentage_of_available_inventory"/>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

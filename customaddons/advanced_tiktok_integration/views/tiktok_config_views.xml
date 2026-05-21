@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Tiktok config form: inherits marketplace connector form view -->
+        <record id="tiktok_config_form_view" model="ir.ui.view">
+            <field name="name">tiktok.config.form</field>
+            <field name="model">tiktok.config</field>
+            <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_connector_form_view"/>
+            <field name="mode">primary</field>
+            <field name="arch" type="xml">
+
+                <!-- Add tiktok-specific buttons to header -->
+                <xpath expr="//header[1]" position="inside">
+                    <button name="authorization_for_shop" string="Authorize Shop" type="object"
+                            class="oe_highlight"/>
+                </xpath>
+                <xpath expr="//header[2]" position="inside">
+                    <button name="action_webhook_config" string="Webhook Config" type="object"
+                            class="oe_highlight" invisible="state != 'connected'"/>
+                    <button name="action_process_queue" string="Process Queue" type="object"
+                            class="oe_highlight" invisible="state != 'connected'"/>
+                </xpath>
+
+                <!-- Add tiktok_service_id to connection group -->
+                <xpath expr="//group[@name='connection_group']/field[@name='callback_url']" position="after">
+                    <field name="tiktok_auth_url" invisible="1"/>
+                    <field name="tiktok_service_id" password="1"/>
+                </xpath>
+
+                <!-- Add tiktok-specific token fields -->
+                <xpath expr="//group[@name='token_group']/field[@name='expires_at']" position="after">
+                    <field name="tiktok_refresh_token_expire_in"/>
+                    <field name="tiktok_open_id"/>
+                    <field name="tiktok_get_token_url" invisible="1"/>
+                    <field name="tiktok_refresh_token_url" invisible="1"/>
+                </xpath>
+
+                <!-- Add tiktok-specific pages in notebook -->
+                <xpath expr="//notebook[@name='main_notebook']" position="inside">
+                    <page string="Shop Detail" name="shop_detail">
+                        <group>
+                            <field name="tiktok_shop_id" password="1"/>
+                            <field name="tiktok_shop_name" readonly="1"/>
+                            <field name="tiktok_shop_cipher" password="1" readonly="1"/>
+                            <field name="tiktok_shop_code" password="1"/>
+                            <field name="tiktok_shop_auth_path" invisible="1"/>
+                        </group>
+                    </page>
+                    <page string="API Paths" name="api_paths" invisible="1">
+                        <group>
+                            <group string="Fulfillment Paths">
+                                <field name="tiktok_ship_package_path"/>
+                                <field name="tiktok_shipping_document_path"/>
+                            </group>
+                            <group string="Product Paths">
+                                <field name="tiktok_path_product_update_stock"/>
+                                <field name="tiktok_update_price_path"/>
+                                <field name="tiktok_deactive_product_path"/>
+                                <field name="tiktok_active_product_path"/>
+                                <field name="tiktok_get_category_path"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Order Paths">
+                                <field name="tiktok_order_list_path"/>
+                                <field name="tiktok_order_detail_path"/>
+                                <field name="tiktok_search_return_order_path"/>
+                            </group>
+                            <group string="Webhook Paths">
+                                <field name="tiktok_webhook_path"/>
+                                <field name="webhook_address"/>
+                            </group>
+                        </group>
+                    </page>
+                    <page string="Sync Status" name="sync_status">
+                        <group>
+                            <group string="Order Sync">
+                                <field name="tiktok_get_order_from"/>
+                                <field name="tiktok_get_order_to"/>
+                                <field name="tiktok_page_size"/>
+                                <field name="tiktok_page_token"/>
+                            </group>
+                        </group>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <record id="tiktok_config_action" model="ir.actions.act_window">
+            <field name="name">Tiktok Configuration</field>
+            <field name="res_model">tiktok.config</field>
+            <field name="view_mode">form</field>
+            <field name="res_id" ref="advanced_tiktok_integration.tiktok_config_data"/>
+        </record>
+
+        <menuitem name="Tiktok" id="tiktok_config_root_menu" web_icon="advanced_tiktok_integration,static/description/icon.png">
+            <menuitem name="Tiktok Config" id="tiktok_config_menu" action="tiktok_config_action" sequence="10"/>
+        </menuitem>
+    </data>
+</odoo>

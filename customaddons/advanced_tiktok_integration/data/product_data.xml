@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <data>
+        <record id="default_tiktok_shipping_fee_product" model="product.product">
+            <field name="name">Tiktok Shipping Cost</field>
+            <field name="standard_price">0.00</field>
+            <field name="barcode">2000000843452</field>
+            <field name="default_code">TSC</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="list_price">0.00</field>
+            <field name="type">service</field>
+            <field name="purchase_ok" eval="False"/>
+            <field name="categ_id" ref="product.product_category_services"/>
+            <field name="taxes_id" eval="[(5, 0, 0)]"/>
+        </record>
+        <record id="default_tiktok_unknown_product" model="product.product">
+            <field name="name">TikTok - Sản phẩm chưa mapping</field>
+            <field name="standard_price">0.00</field>
+            <field name="default_code">TIKTOK-UNKNOWN</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="list_price">0.00</field>
+            <field name="type">consu</field>
+            <field name="purchase_ok" eval="False"/>
+            <field name="categ_id" ref="product.product_category_services"/>
+            <field name="taxes_id" eval="[(5, 0, 0)]"/>
+        </record>
+    </data>
+</odoo>

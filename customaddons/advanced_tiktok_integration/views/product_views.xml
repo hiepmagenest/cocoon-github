@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="tiktok_product_form_view_inherit" model="ir.ui.view">
+            <field name="name">tiktok.product.form.view.inherit</field>
+            <field name="model">product.product</field>
+            <field name="inherit_id" ref="product.product_normal_form_view"/>
+            <field name="arch" type="xml">
+                <field name="categ_id" position="after">
+                    <field name="tiktok_category_id" options="{'no_create': True}"/>
+                </field>
+
+                <xpath expr="//notebook//page[@name='inventory']" position="after">
+                    <page name="tiktok_info" string="Tiktok Information">
+                        <group>
+                            <group>
+                                <field name="tiktok_item_id"/>
+                                <field name="tiktok_sku_id"/>
+                                <field name="last_synced_to_tiktok"/>
+                                <field name="need_sync_to_tiktok"/>
+                                <field name="tiktok_update_inventory_count"/>
+                            </group>
+                        </group>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

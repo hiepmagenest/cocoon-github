@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Shopee config form: inherits marketplace connector form view -->
+        <record model="ir.ui.view" id="shopee_config_view">
+            <field name="name">shopee.config.form</field>
+            <field name="model">shopee.config</field>
+            <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_connector_form_view"/>
+            <field name="mode">primary</field>
+            <field name="arch" type="xml">
+                <!-- Hide channel field (always shopee) -->
+<!--                <xpath expr="//field[@name='channel']" position="attributes">-->
+<!--                    <attribute name="invisible">1</attribute>-->
+<!--                </xpath>-->
+
+                <!-- Rename base fields for Shopee context -->
+                <xpath expr="//field[@name='api_key']" position="attributes">
+                    <attribute name="string">Partner ID</attribute>
+                </xpath>
+                <xpath expr="//field[@name='api_secret']" position="attributes">
+                    <attribute name="string">Partner Key</attribute>
+                </xpath>
+
+                <!-- Add shopee_shop_id and shopee_main_account_id to connection group -->
+                <xpath expr="//group[@name='connection_group']/field[@name='callback_url']" position="after">
+                    <field name="shopee_shop_id"/>
+                    <field name="shopee_main_account_id" password="1"/>
+                </xpath>
+
+                <!-- Add shopee-specific pages in notebook -->
+                <xpath expr="//notebook[@name='main_notebook']" position="inside">
+                    <page string="API Paths" name="api_paths" invisible="1">
+                        <group>
+                            <group string="Auth Paths">
+                                <field name="shopee_url_get_token"/>
+                                <field name="shopee_path_shop_auth_partner"/>
+                                <field name="shopee_path_access_token_get"/>
+                            </group>
+                            <group string="Order Paths">
+                                <field name="shopee_path_get_order_list"/>
+                                <field name="shopee_path_get_order_detail"/>
+                                <field name="shopee_path_get_discount"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Product Paths">
+                                <field name="shopee_path_product_update_stock"/>
+                                <field name="shopee_update_price_path"/>
+                                <field name="shopee_path_unlist_item"/>
+                                <field name="shopee_path_get_category"/>
+                            </group>
+                            <group string="Fulfillment Paths">
+                                <field name="shopee_path_get_shipping_parameter"/>
+                                <field name="shopee_path_ship_order"/>
+                                <field name="shopee_path_get_tracking_number"/>
+                                <field name="shopee_path_get_shipping_document_parameter"/>
+                                <field name="shopee_path_create_shipping_document"/>
+                                <field name="shopee_path_get_shipping_document_result"/>
+                                <field name="shopee_path_download_shipping_document"/>
+                            </group>
+                        </group>
+                    </page>
+                    <page string="Sync Status" name="sync_status">
+                        <group>
+                            <group string="Order Sync">
+                                <field name="shopee_get_order_time_from"/>
+                                <field name="shopee_get_order_time_to"/>
+                                <field name="shopee_update_order_time_from"/>
+                                <field name="shopee_update_order_time_to"/>
+                            </group>
+                        </group>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <record id="shopee_config_action" model="ir.actions.act_window">
+            <field name="name">Shopee Config</field>
+            <field name="res_model">shopee.config</field>
+            <field name="view_mode">form</field>
+            <field name="res_id" ref="advanced_shopee_integration.shopee_config_data"/>
+        </record>
+
+        <menuitem name="Shopee" id="shopee_config_root_menu" web_icon="advanced_shopee_integration,static/description/icon.png">
+            <menuitem name="Shopee Config" id="shopee_config_menu" action="shopee_config_action" sequence="10"/>
+        </menuitem>
+    </data>
+</odoo>

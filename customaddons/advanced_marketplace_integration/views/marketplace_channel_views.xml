@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="marketplace_channel_form_view" model="ir.ui.view">
+        <field name="name">marketplace.channel.form</field>
+        <field name="model">marketplace.channel</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="button_push_all_prices"
+                            string="Push All Prices"
+                            type="object"
+                            class="btn-primary"
+                            confirm="Bạn có chắc muốn đẩy giá tất cả sản phẩm lên sàn?"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="platform"/>
+                        </group>
+                        <group>
+                            <field name="default_pricelist_id"/>
+                            <field name="warehouse_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Bảng Giá Sản Phẩm" name="product_prices">
+                            <field name="product_mapping_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="barcode"/>
+                                    <field name="list_price" string="Giá gốc"/>
+                                    <field name="channel_price_type"/>
+                                    <field name="channel_price"/>
+                                    <field name="discount_percent"/>
+                                    <field name="pricelist_id"/>
+                                    <field name="final_price" string="Giá đẩy lên sàn"/>
+                                        <button name="button_push_price"
+                                            string="Push"
+                                            type="object"
+                                            icon="fa-upload"
+                                            title="Đẩy giá lên sàn"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="list_marketplace_channel_view" model="ir.ui.view">
+        <field name="name">marketplace.channel.list</field>
+        <field name="model">marketplace.channel</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+
+    <record id="marketplace_channel_action" model="ir.actions.act_window">
+        <field name="name">Channels</field>
+        <field name="res_model">marketplace.channel</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="marketplace_menu_root"
+              name="Marketplace"
+              sequence="50"/>
+
+    <menuitem id="marketplace_menu_channel"
+              name="Marketplace"
+              parent="sale.menu_sale_config"
+              action="marketplace_channel_action"
+              sequence="20"/>
+</odoo>

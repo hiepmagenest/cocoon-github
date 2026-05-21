@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Product mapping form view -->
+    <record id="shopee_marketplace_product_mapping_form_view" model="ir.ui.view">
+        <field name="name">shopee.marketplace.product.mapping.form</field>
+        <field name="model">marketplace.product.mapping</field>
+        <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_product_mapping_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='product']" position="after">
+                <group string="Shopee Mapping">
+                    <field name="need_sync_to_shoppe"/>
+                    <field name="shopee_item_id"/>
+                    <field name="shopee_item_model_id"/>
+                    <field name="last_synced_to_shopee"/>
+                    <field name="shopee_error_count"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Thêm cột Shopee vào bảng giá trong Channel form -->
+    <record id="shopee_marketplace_channel_form_inherit" model="ir.ui.view">
+        <field name="name">shopee.marketplace.channel.form.inherit</field>
+        <field name="model">marketplace.channel</field>
+        <field name="inherit_id" ref="advanced_marketplace_integration.marketplace_channel_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_mapping_ids']//list//field[@name='final_price']" position="before">
+                <field name="shopee_item_id" string="Shopee Item ID" optional="show"/>
+                <field name="shopee_item_model_id" string="Shopee Model ID" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
