@@ -18,6 +18,7 @@
         'views/marketplace_product_mapping_views.xml',
         'views/marketplace_api_log_views.xml',
         'views/marketplace_webhook_queue_views.xml',
+        'views/marketplace_shipping_views.xml',
         'views/sale_order_views.xml',
         'views/product_views.xml',
         'views/stock_picking_views.xml',

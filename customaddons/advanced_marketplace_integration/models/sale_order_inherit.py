@@ -14,6 +14,11 @@ class SaleOrderInherit(models.Model):
     api_log_ids = fields.One2many('marketplace.api.log', 'res_id', domain=[('res_model', '=', 'sale.order')], string='API Logs')
     warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse', copy=False)
 
+    marketplace_shipping_id = fields.Many2one(
+        comodel_name="marketplace.shipping",
+        string="Shipping Unit",
+    )
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:

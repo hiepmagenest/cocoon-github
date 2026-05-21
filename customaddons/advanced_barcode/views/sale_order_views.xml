@@ -20,7 +20,7 @@
         <field name="arch" type="xml">
             <field name="client_order_ref" position="after">
                 <field name="tracking_number" optional="show"/>
-                <field name="marketplace_status" optional="show"/>
+                <field name="marketplace_status" optional="show" string="Trạng thái trên sàn"/>
             </field>
         </field>
     </record>
