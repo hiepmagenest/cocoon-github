@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="tiktok_webhook_config_view_form" model="ir.ui.view">
+            <field name="name">tiktok.webhook.config.view.form</field>
+            <field name="model">tiktok.webhook.config</field>
+            <field name="arch" type="xml">
+                <form string="[DEV] Webhook Config">
+                    <sheet>
+                        <group>
+                            <field name="type"/>
+                            <field name="event_type"/>
+                        </group>
+                        <group string="Webhook List" invisible="type != 'get_webhook'">
+                            <field name="list_get_webhook" string="" widget="html"/>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button name="webhook_config" string="Config" class="oe_highlight" type="object"/>
+                        <button special="cancel" string="Cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>

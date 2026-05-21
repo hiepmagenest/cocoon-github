@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="channel_shopee" model="marketplace.channel">
+        <field name="name">Shopee</field>
+        <field name="platform">shopee</field>
+    </record>
+    <record id="channel_lazada" model="marketplace.channel">
+        <field name="name">Lazada</field>
+        <field name="platform">lazada</field>
+    </record>
+    <record id="channel_tiktok" model="marketplace.channel">
+        <field name="name">TikTok</field>
+        <field name="platform">tiktok</field>
+    </record>
+    <record id="channel_amazon" model="marketplace.channel">
+        <field name="name">Amazon</field>
+        <field name="platform">amazon</field>
+    </record>
+    <record id="channel_shopify" model="marketplace.channel">
+        <field name="name">Shopify</field>
+        <field name="platform">shopify</field>
+    </record>
+</odoo>

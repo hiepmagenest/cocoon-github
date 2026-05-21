@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+<!--        <record id="res_config_settings_shopee_view_form_inherit" model="ir.ui.view">-->
+<!--            <field name="name">res.config.settings.view.form.inherit.odoo.popular</field>-->
+<!--            <field name="model">res.config.settings</field>-->
+<!--            <field name="inherit_id" ref="base.res_config_settings_view_form"/>-->
+<!--            <field name="arch" type="xml">-->
+<!--                <xpath expr="//form//app[@name='odoo_popular']" position="inside">-->
+<!--                    <block title="Shoppe" name="Shoppe">-->
+<!--                        <setting>-->
+<!--                            <div class="content-group">-->
+<!--                                <div class="row mt16">-->
+<!--                                    <label for="shoppe_url" string="Shopee URL" class="col-lg"/>-->
+<!--                                    <field name="shoppe_url"/>-->
+<!--                                </div>-->
+<!--                                <div class="row">-->
+<!--                                    <label for="shopee_partner_id" string="Shopee Partner id" class="col-lg"/>-->
+<!--                                    <field name="shopee_partner_id"/>-->
+<!--                                </div>-->
+<!--                                <div class="row">-->
+<!--                                    <label for="shopee_tmp_partner_key" string="Shopee TMP Partner Key" class="col-lg"/>-->
+<!--                                    <field name="shopee_tmp_partner_key"/>-->
+<!--                                    <field name="is_shopee_authorization" invisible="1"/>-->
+<!--                                </div>-->
+<!--                                <div class="mt16">-->
+<!--                                    <button name="test_connection_shoppe" type="object" string="Test Connection"-->
+<!--                                            class="btn-link" icon="oi-arrow-right" invisible="is_shopee_authorization"/>-->
+
+<!--                                    <button name="authorization_to_shopee" type="object" string="Authorization to Shopee"-->
+<!--                                            class="btn-link" icon="oi-arrow-right" invisible="not is_shopee_authorization"/>-->
+<!--                                </div>-->
+<!--                                <div class="row">-->
+<!--                                    <label for="shoppe_percentage_of_available_inventory"-->
+<!--                                           string="Percentage (%) of available inventory synced" class="col-lg"/>-->
+<!--                                    <field name="shoppe_percentage_of_available_inventory"/>-->
+<!--                                </div>-->
+<!--                            </div>-->
+<!--                        </setting>-->
+<!--                    </block>-->
+<!--                </xpath>-->
+<!--            </field>-->
+<!--        </record>-->
+    </data>
+</odoo>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="shopee_fetch_specific_order_view_form" model="ir.ui.view">
+            <field name="model">shopee.fetch.specific.order.wizard</field>
+            <field name="arch" type="xml">
+                <form string="[DEV] Fetch Specific Shopee Order">
+                    <sheet>
+                        <group>
+                            <field name="shopee_order_id" required="True"/>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button name="fetch_order" string="Fetch" class="oe_highlight" type="object"/>
+                        <button special="cancel" string="Cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="shopee_fetch_specific_order_action" model="ir.actions.act_window">
+            <field name="name">[DEV] Fetch specific Shopee order</field>
+            <field name="res_model">shopee.fetch.specific.order.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>

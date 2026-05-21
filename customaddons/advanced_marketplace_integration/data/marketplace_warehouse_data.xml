@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Kho Shopee -->
+    <record id="warehouse_shopee" model="stock.warehouse">
+        <field name="name">Kho Shopee</field>
+        <field name="code">SHOP</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="delivery_steps">pick_pack_ship</field>
+    </record>
+
+    <!-- Kho TikTok -->
+    <record id="warehouse_tiktok" model="stock.warehouse">
+        <field name="name">Kho TikTok</field>
+        <field name="code">TKTK</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="delivery_steps">pick_pack_ship</field>
+    </record>
+
+</odoo>

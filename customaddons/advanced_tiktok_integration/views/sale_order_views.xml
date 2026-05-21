@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="sale_order_tiktok_form_view_inherit" model="ir.ui.view">
+            <field name="name">sale.order.tiktok.form.view.inherit</field>
+            <field name="model">sale.order</field>
+            <field name="inherit_id" ref="sale.view_order_form"/>
+            <field name="priority" eval="20"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='payment_term_id']" position="after">
+                    <field name="tiktok_order_status" readonly="True"
+                           invisible="not channel_name or channel_name.lower() != 'tiktok'"/>
+                </xpath>
+                <xpath expr="//page[@name='order_lines']/field[@name='order_line']//list[@limit='200']/field[@name='discount']" position="after">
+                    <field name="tiktok_platform_discount" optional="hide"/>
+                    <field name="tiktok_seller_discount" optional="hide"/>
+                    <field name="tiktok_line_item_id" optional="hide"/>
+                    <field name="tiktok_display_status" optional="hide"/>
+<!--                    <field name="tiktok_sku_id" optional="hide"/>-->
+                </xpath>
+                <page name="other_information" position="after">
+                    <page string="Tiktok Payment" name="tiktok_payment" invisible="not channel_name or channel_name.lower() != 'tiktok'" groups="base.group_system">
+                        <group col="2">
+                            <!-- Totals -->
+                            <group string="Totals">
+                                <field name="tiktok_sub_total"/>
+                                <field name="tiktok_total_amount"/>
+                                <field name="tiktok_original_total_product_price"/>
+                            </group>
+
+                            <!-- Shipping -->
+                            <group string="Shipping">
+                                <field name="tiktok_shipping_fee"/>
+                                <field name="tiktok_original_shipping_fee"/>
+                                <field name="tiktok_shipping_fee_tax"/>
+                                <field name="tiktok_shipping_insurance_fee"/>
+                                <field name="tiktok_retail_delivery_fee"/>
+                                <field name="tiktok_package_id"/>
+                            </group>
+
+                            <!-- Discounts -->
+                            <group string="Discounts">
+                                <field name="tiktok_seller_discount"/>
+                                <field name="tiktok_platform_discount"/>
+                                <field name="tiktok_payment_platform_discount"/>
+                                <field name="tiktok_shipping_fee_seller_discount"/>
+                                <field name="tiktok_shipping_fee_platform_discount"/>
+                                <field name="tiktok_shipping_fee_cofunded_discount"/>
+                            </group>
+
+                            <!-- Fees -->
+                            <group string="Fees">
+                                <field name="tiktok_small_order_fee"/>
+                                <field name="tiktok_buyer_service_fee"/>
+                                <field name="tiktok_handling_fee"/>
+                                <field name="tiktok_shipping_insurance_fee"/>
+                                <field name="tiktok_item_insurance_fee"/>
+                            </group>
+
+                            <!-- Taxes -->
+                            <group string="Taxes">
+                                <field name="tiktok_tax"/>
+                                <field name="tiktok_product_tax"/>
+                                <field name="tiktok_item_insurance_tax"/>
+                                <field name="tiktok_payment_discount_service_fee"/>
+                            </group>
+
+                        </group>
+                    </page>
+                </page>
+            </field>
+        </record>
+    </data>
+</odoo>

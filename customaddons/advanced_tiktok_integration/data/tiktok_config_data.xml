@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <data>
+        <record id="tiktok_config_data" model="tiktok.config">
+            <field name="name">Tiktok Config</field>
+            <field name="channel">tiktok</field>
+            <field name="host">https://open-api.tiktokglobalshop.com</field>
+            <field name="tiktok_auth_url">https://services.tiktokshop.com/open/authorize</field>
+            <field name="tiktok_service_id">7600302774089582356</field>
+            <field name="api_key">6iue7jll4s6a8</field>
+            <field name="api_secret">34573ad7cf7660f64ce7019a42385e85ddcac8e4</field>
+            <field name="tiktok_get_token_url">https://auth.tiktok-shops.com/api/v2/token/get</field>
+            <field name="tiktok_refresh_token_url">https://auth.tiktok-shops.com/api/v2/token/refresh</field>
+<!--            <field name="tiktok_shop_url">https://open-api.tiktokglobalshop.com</field>-->
+            <field name="tiktok_shop_auth_path">/authorization/202309/shops</field>
+            <field name="tiktok_ship_package_path">/fulfillment/202309/packages/{package_id}/ship</field>
+            <field name="tiktok_shipping_document_path">/fulfillment/202309/packages/{package_id}/shipping_documents</field>
+            <field name="tiktok_path_product_update_stock">/product/202309/products/{product_id}/inventory/update</field>
+            <field name="tiktok_order_list_path">/order/202309/orders/search</field>
+            <field name="tiktok_order_detail_path">/order/202507/orders</field>
+            <field name="tiktok_search_return_order_path">/return_refund/202309/returns/search</field>
+            <field name="tiktok_update_price_path">/product/202309/products/{product_id}/prices/update</field>
+            <field name="tiktok_page_size">100</field>
+
+            <field name="tiktok_shop_id">7494459530815702675</field>
+            <field name="tiktok_shop_code">VNVNLCHCLHXS</field>
+
+            <field name="tiktok_deactive_product_path">/product/202309/products/deactivate</field>
+
+            <field name="tiktok_get_category_path">/product/202309/categories</field>
+
+            <field name="tiktok_webhook_path">/event/202309/webhooks</field>
+            <field name="webhook_address">/tiktok/webhook</field>
+        </record>
+    </data>
+</odoo>

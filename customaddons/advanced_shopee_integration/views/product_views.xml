@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="product_product_form_view_shopee_inherit" model="ir.ui.view">
+            <field name="name">product.product.form.shopee.inherit</field>
+            <field name="model">product.product</field>
+            <field name="inherit_id" ref="product.product_normal_form_view"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook//page[@name='inventory']" position="after">
+                    <page string="Shopee Information" name="shopee_info">
+                        <group>
+                            <group string="Shopee Info">
+                                <field name="shopee_item_id"/>
+                                <field name="shopee_item_model_id"/>
+                            </group>
+                            <group string="Sync Status">
+                                <field name="need_sync_to_shoppe"/>
+                                <field name="last_synced_to_shopee"/>
+                            </group>
+                        </group>
+                    </page>
+                </xpath>
+
+                <field name="categ_id" position="after">
+                    <field name="shopee_category_id" options="{'no_create': True}"/>
+                </field>
+            </field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="marketplace_webhook_queue_form_view" model="ir.ui.view">
+            <field name="name">marketplace.webhook.queue.form.view</field>
+            <field name="model">marketplace.webhook.queue</field>
+            <field name="arch" type="xml">
+                <form create="False" eidt="False" delete="False">
+                    <header>
+                        <button name="action_retry" string="Retry" type="object" class="oe_highlight"/>
+                        <field name="queue_status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <group string="Webhook Queue">
+                            <field name="channel"/>
+                            <field name="data"/>
+                            <field name="data_formatted"/>
+                        </group>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <record id="marketplace_webhook_queue_tree_view" model="ir.ui.view">
+            <field name="name">marketplace.webhook.queue.tree.view</field>
+            <field name="model">marketplace.webhook.queue</field>
+            <field name="arch" type="xml">
+                <list string="Webhook Queue" default_order="create_date desc" create="false" edit="false" delete="false">
+                    <field name="create_date"/>
+                    <field name="queue_status"/>
+                    <field name="channel"/>
+                    <field name="data" optional="hide"/>
+                </list>
+            </field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="marketplace_connector_form_view" model="ir.ui.view">
+        <field name="name">marketplace.connector.form</field>
+        <field name="model">marketplace.connector</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_authorize" type="object" string="Authorize" class="btn-primary"
+                            invisible="state == 'connected'"/>
+                    <button name="action_refresh_token" type="object" string="Refresh Token"
+                            invisible="state != 'connected'"/>
+                    <button name="action_test_connection" type="object" string="Test Connection"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,connected"/>
+                </header>
+                <header>
+                    <button name="action_get_order_wizard" type="object" string="Get Order By Id"
+                            class="btn-primary" invisible="state != 'connected'"/>
+                    <button name="action_update_product_quantity" type="object" string="Update Product Quantity"
+                            class="btn-primary" invisible="state != 'connected'"/>
+                    <button name="action_sync_orders" type="object" string="Sync Orders"
+                            class="btn-primary" invisible="state != 'connected'"/>
+                    <button name="action_update_order_status" type="object" string="Update Order Status"
+                            class="btn-primary" invisible="state != 'connected'"/>
+                    <button name="action_sync_categories" type="object" string="Sync Categories"
+                            class="btn-primary" invisible="state != 'connected'"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Connected" invisible="state != 'connected'"/>
+                    <widget name="web_ribbon" title="Disconnected" bg_color="text-bg-danger" invisible="state != 'error'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Connector Name"/></h1>
+                    </div>
+                    <group name="main_group">
+                        <group string="Connection" name="connection_group">
+                            <field name="channel"/>
+                            <field name="host"/>
+                            <field name="api_key" password="True"/>
+                            <field name="api_secret" password="True"/>
+                            <field name="callback_url"/>
+                        </group>
+                        <group string="Token" name="token_group">
+                            <field name="access_token" password="True"/>
+                            <field name="refresh_token" password="True"/>
+                            <field name="expires_at"/>
+                        </group>
+                    </group>
+                    <group name="settings_group">
+                        <group string="Settings" name="settings_inner_group">
+                            <field name="percentage_of_available_inventory"/>
+                        </group>
+                    </group>
+                    <notebook name="main_notebook">
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="marketplace_connector_tree_view" model="ir.ui.view">
+        <field name="name">marketplace.connector.tree</field>
+        <field name="model">marketplace.connector</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="channel"/>
+                <field name="host"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'connected'"
+                       decoration-warning="state == 'draft'"
+                       decoration-danger="state == 'error'"/>
+                <field name="expires_at"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="marketplace_connector_action" model="ir.actions.act_window">
+        <field name="name">Connectors</field>
+        <field name="res_model">marketplace.connector</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+<!--    <menuitem id="marketplace_menu_root"-->
+<!--              name="Marketplace"-->
+<!--              sequence="50"/>-->
+
+<!--    <menuitem id="marketplace_menu_connector"-->
+<!--              name="Connectors"-->
+<!--              parent="marketplace_menu_root"-->
+<!--              action="marketplace_connector_action"-->
+<!--              sequence="10"/>-->
+</odoo>
