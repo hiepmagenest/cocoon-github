@@ -18,6 +18,13 @@ class SaleOrderInherit(models.Model):
         comodel_name="marketplace.shipping",
         string="Shipping Unit",
     )
+    duplicate_order = fields.Char(
+        string='Duplicate Order',
+        compute='_compute_duplicate_order',
+        store=True,
+        copy=False,
+        help='Name of the duplicate order if one exists with the same name'
+    )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -32,6 +39,42 @@ class SaleOrderInherit(models.Model):
     def _onchange_channel_id(self):
         if self.channel_id and self.channel_id.warehouse_id:
             self.warehouse_id = self.channel_id.warehouse_id
+
+    @api.depends('name', 'channel_id', 'order_line', 'order_line.product_id', 'order_line.product_uom_qty', 'marketplace_shipping_id')
+    def _compute_duplicate_order(self):
+        for order in self:
+            duplicate_order = False
+            if order.name and order.name != '/' and order.channel_id:
+                domain = [('name', '=', order.name)]
+                if order.id:
+                    domain.append(('id', '!=', order.id))
+                existing_orders = self.search(domain)
+
+                for existing in existing_orders:
+                    # Check if marketplace_shipping_id is the same
+                    if order.marketplace_shipping_id != existing.marketplace_shipping_id:
+                        continue
+
+                    # Check if order lines (products and quantities) are the same
+                    if len(order.order_line) != len(existing.order_line):
+                        continue
+
+                    # Compare products and quantities
+                    order_lines_dict = {}
+                    for line in order.order_line:
+                        key = (line.product_id.id, line.product_uom_qty)
+                        order_lines_dict[key] = order_lines_dict.get(key, 0) + 1
+
+                    existing_lines_dict = {}
+                    for line in existing.order_line:
+                        key = (line.product_id.id, line.product_uom_qty)
+                        existing_lines_dict[key] = existing_lines_dict.get(key, 0) + 1
+
+                    if order_lines_dict == existing_lines_dict:
+                        duplicate_order = existing.name
+                        break
+
+            order.duplicate_order = duplicate_order
 
     def unlink(self):
         res = super().unlink()

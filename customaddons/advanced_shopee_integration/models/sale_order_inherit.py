@@ -415,6 +415,10 @@ class SaleOrderInherit(models.Model):
                     continue
 
                 order_list = data.get('response').get('order_list')
+
+                # Create marketplace shipping if not exists
+                shopee_config._create_marketplace_shipping_from_orders(order_list)
+
                 for order in order_list:
                     if not ignore_time_limit and time.perf_counter() - start_time >= CRON_TIME_LIMIT:
                         self.env.cr.commit()
@@ -457,7 +461,7 @@ class SaleOrderInherit(models.Model):
                         if discount > 0:
                             order_lines.append({
                                 'name': f'Discount Shopee - f{product.name}',
-                                'product_id': self.env.ref('odoo_popular.default_discount_product_shopee').id,
+                                'product_id': self.env.ref('advanced_shopee_integration.default_discount_product_shopee').id,
                                 'product_uom_qty': 1,
                                 'price_unit': -1 * discount,
                             })
@@ -470,7 +474,7 @@ class SaleOrderInherit(models.Model):
                         continue
 
                     order_lines.append({
-                        'product_id': self.env.ref('odoo_popular.default_shipping_fee_product').id,
+                        'product_id': self.env.ref('advanced_shopee_integration.default_shipping_fee_product').id,
                         'product_uom_qty': 1,
                         'price_unit': order.get('estimated_shipping_fee')
                     })
