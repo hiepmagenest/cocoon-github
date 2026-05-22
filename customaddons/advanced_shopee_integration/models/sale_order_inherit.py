@@ -431,6 +431,7 @@ class SaleOrderInherit(models.Model):
                     missing_barcodes = []
                     discount_amount = 0
                     # get discount shopee
+                    discount_lines = []
                     discount_response = self.get_dicount_shopee(shopee_id, shopee_config, partner_id, access_token,shop_id, host, partner_key)
                     if discount_response:
                         discount_lines = discount_response.get('response').get('order_income', {}).get('items') if discount_response.get('response') else []
