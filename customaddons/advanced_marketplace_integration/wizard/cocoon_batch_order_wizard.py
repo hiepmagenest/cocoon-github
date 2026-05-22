@@ -41,6 +41,9 @@ class CocoonBatchOrderWizard(models.TransientModel):
             'res_id': wizard.id,
             'view_mode': 'form',
             'target': 'new',
+            'context': {
+                'default_batch_type': 'same'
+            }
         }
 
     def _validate_orders(self):

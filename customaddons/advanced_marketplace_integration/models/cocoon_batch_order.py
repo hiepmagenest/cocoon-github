@@ -248,3 +248,33 @@ class SaleOrderBatch(models.Model):
     def action_create_batch_order(self):
         """Gọi từ nút header ở list view sale.order."""
         return self.env['cocoon.batch.order.wizard'].action_open_wizard_for_orders(self)
+
+    def action_create_mixed_batch_picking(self):
+        """Gom đơn mixed: confirm draft orders rồi tạo batch picking trực tiếp, không tạo cocoon.batch.order."""
+        if not self:
+            raise UserError(_('Vui lòng chọn ít nhất một đơn hàng.'))
+        cancelled = self.filtered(lambda o: o.state == 'cancel')
+        if cancelled:
+            raise UserError(_(
+                'Các đơn hàng sau đã bị hủy:\n%s'
+            ) % ', '.join(cancelled.mapped('name')))
+
+        self.filtered(lambda o: o.state == 'draft').action_confirm()
+
+        pickings = self.mapped('picking_ids').filtered(
+            lambda p: p.state not in ('done', 'cancel')
+        )
+        if not pickings:
+            raise UserError(_('Không có phiếu kho nào để tạo Batch Picking.'))
+
+        batch = self.env['stock.picking.batch'].create({
+            'picking_ids': [(6, 0, pickings.ids)],
+            'user_id': self.env.uid,
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Batch Picking'),
+            'res_model': 'stock.picking.batch',
+            'view_mode': 'form',
+            'res_id': batch.id,
+        }
