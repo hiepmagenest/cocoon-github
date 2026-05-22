@@ -461,7 +461,7 @@ class SaleOrderInherit(models.Model):
                         if discount > 0:
                             order_lines.append({
                                 'name': f'Discount Shopee - f{product.name}',
-                                'product_id': self.env.ref('advanced_shopee_integration.default_discount_product_shopee').id,
+                                'product_id': self.env.ref('advanced_marketplace_integration.default_discount_product_shopee').id,
                                 'product_uom_qty': 1,
                                 'price_unit': -1 * discount,
                             })
@@ -474,7 +474,7 @@ class SaleOrderInherit(models.Model):
                         continue
 
                     order_lines.append({
-                        'product_id': self.env.ref('advanced_shopee_integration.default_shipping_fee_product').id,
+                        'product_id': self.env.ref('advanced_marketplace_integration.default_shipping_fee_product').id,
                         'product_uom_qty': 1,
                         'price_unit': order.get('estimated_shipping_fee')
                     })

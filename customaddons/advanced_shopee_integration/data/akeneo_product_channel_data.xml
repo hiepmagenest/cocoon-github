@@ -1,9 +1,0 @@
-<!--<?xml version="1.0" encoding="utf-8"?>-->
-<!--<odoo noupdate="1">-->
-<!--    <data>-->
-<!--        <record id="shopee_channel" model="akeneo.product.channel">-->
-<!--            <field name="name">SHOPEE</field>-->
-<!--        </record>-->
-<!--    </data>-->
-<!--</odoo>-->
-
