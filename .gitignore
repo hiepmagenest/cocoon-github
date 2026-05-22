@@ -71,3 +71,4 @@ odoo-bin
 /setup
 odoo/
 requirements.txt
+CLAUDE.md
