@@ -25,7 +25,6 @@
         'data/shopee_config_data.xml',
         # 'data/akeneo_product_channel_data.xml',
         'data/res_partner_data.xml',
-        'data/product_data.xml',
 
         'views/res_config_settings_views_inherit.xml',
         'views/sale_order_view_inherit.xml',
