@@ -62,6 +62,8 @@
         </field>
     </record>
 
+
+
     <record id="sale_order_view_search_inherit_sale_marketplace_inherit" model="ir.ui.view">
         <field name="name">view.sales.order.filter.marketplace.inherit</field>
         <field name="model">sale.order</field>
@@ -76,6 +78,34 @@
                         ('partner_id', 'child_of', self)]
                 </attribute>
             </field>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_marketplace_inherit" model="ir.ui.view">
+        <field name="name">sale.order.search.inherit.sale</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="team_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="activity_user_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="activity_type_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="order_line" position="after">
+                <field name="channel_id"/>
+                <field name="marketplace_shipping_id"/>
+                <field name="tracking_number"/>
+                <field name="marketplace_status"/>
+                <field name="state"/>
+                <field name="invoice_status"/>
+            </field>
             <xpath expr="//group" position="inside">
                 <separator/>
                 <filter string="Đơn Trùng" name="group_by_duplicate_order" context="{'group_by': 'duplicate_order'}"/>
@@ -84,9 +114,18 @@
         </field>
     </record>
 
+    <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
+        <field name="context">{
+            'search_default_my_quotation': 1,
+            'search_default_group_by_duplicate_order': 1,
+            'search_default_group_by_marketplace_shipping': 1,
+        }</field>
+    </record>
+
     <record id="sale.action_orders" model="ir.actions.act_window">
         <field name="search_view_id" ref="sale_order_view_search_inherit_sale_marketplace_inherit"/>
         <field name="context">{
+            'search_default_sales': 1,
             'search_default_group_by_duplicate_order': 1,
             'search_default_group_by_marketplace_shipping': 1,
         }</field>
