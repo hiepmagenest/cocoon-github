@@ -62,8 +62,6 @@
         </field>
     </record>
 
-
-
     <record id="sale_order_view_search_inherit_sale_marketplace_inherit" model="ir.ui.view">
         <field name="name">view.sales.order.filter.marketplace.inherit</field>
         <field name="model">sale.order</field>
@@ -106,8 +104,13 @@
                 <field name="state"/>
                 <field name="invoice_status"/>
             </field>
+            <filter name="activities_upcoming_all" position="after">
+                <separator/>
+                <filter string="Đơn mới" name="draft_order" domain="[('state', '=', 'draft')]"/>
+            </filter>
             <xpath expr="//group" position="inside">
                 <separator/>
+                <filter string="Sàn TMĐT" name="group_by_marketplace" context="{'group_by': 'channel_id'}"/>
                 <filter string="Đơn Trùng" name="group_by_duplicate_order" context="{'group_by': 'duplicate_order'}"/>
                 <filter string="Đơn vị vận chuyển" name="group_by_marketplace_shipping" context="{'group_by': 'marketplace_shipping_id'}"/>
             </xpath>
@@ -117,6 +120,7 @@
     <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
         <field name="context">{
             'search_default_my_quotation': 1,
+            'search_default_draft_order': 1,
             'search_default_group_by_duplicate_order': 1,
             'search_default_group_by_marketplace_shipping': 1,
         }</field>

@@ -105,7 +105,7 @@
 
     <!-- Server action on sale.order list (Action dropdown) -->
     <record id="action_sale_order_create_batch" model="ir.actions.server">
-        <field name="name">In shipping label</field>
+        <field name="name">Gom đơn trùng</field>
         <field name="model_id" ref="sale.model_sale_order"/>
         <field name="binding_model_id" ref="sale.model_sale_order"/>
         <field name="binding_view_types">list</field>
@@ -139,7 +139,7 @@ if records:
         <field name="inherit_id" ref="sale.sale_order_tree"/>
         <field name="arch" type="xml">
             <xpath expr="//list/header" position="inside">
-                <button string="In shipping label"
+                <button string="Gom đơn trùng"
                         name="action_create_batch_order"
                         type="object"
                         class="btn-primary"/>

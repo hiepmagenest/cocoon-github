@@ -68,41 +68,14 @@ class SaleOrderInherit(models.Model):
     def _compute_duplicate_order(self):
         for order in self:
             duplicate_order = False
-            if order.channel_id and order.state == 'draft':
-                domain = [
-                    ('channel_id', '=', order.channel_id.id),
-                    ('marketplace_shipping_id', '=', order.marketplace_shipping_id.id),
-                    ('state', 'in', ['draft'])
-                ]
-                if order.id:
-                    domain.append(('id', '!=', order.id))
-
-                existing_orders = self.search(domain)
-
+            if order.channel_id:
                 # Build order lines dict for current order
-                order_line_name = f"{order.channel_name}-{order.marketplace_shipping_id.name}"
-                order_lines_dict = {}
-                for line in order.order_line:
-                    key = (line.product_id.id, line.product_uom_qty)
-                    order_lines_dict[key] = order_lines_dict.get(key, 0) + 1
-                    order_line_name += f"-ID: {line.product_id.id}-QTY: {line.product_uom_qty}"
-
-                for existing in existing_orders:
-                    # Check if order lines count matches
-                    if len(order.order_line) != len(existing.order_line):
-                        continue
-
-                    # Compare products and quantities
-                    existing_lines_dict = {}
-                    for line in existing.order_line:
-                        key = (line.product_id.id, line.product_uom_qty)
-                        existing_lines_dict[key] = existing_lines_dict.get(key, 0) + 1
-
-                    if order_lines_dict == existing_lines_dict:
-                        duplicate_order = order_line_name
-                        if not existing.duplicate_order:
-                            existing.duplicate_order = order_line_name
-                        break
+                dup_order_name = f"{order.channel_name}-{order.marketplace_shipping_id.name}"
+                # Sort order_line by product id
+                sorted_lines = order.order_line.sorted(key=lambda l: l.product_id.id)
+                for line in sorted_lines:
+                    dup_order_name += f" - CODE: {line.product_id.default_code} - QTY: {line.product_uom_qty}"
+                duplicate_order = dup_order_name
 
             order.duplicate_order = duplicate_order
 
