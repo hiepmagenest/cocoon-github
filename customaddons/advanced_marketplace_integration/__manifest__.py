@@ -12,6 +12,7 @@
         'data/marketplace_channel_data.xml',
         'data/marketplace_warehouse_data.xml',
         'data/cron_api.xml',
+        'data/special_products.xml',
         'views/marketplace_connector_views.xml',
         'views/marketplace_category_views.xml',
         'views/marketplace_channel_views.xml',
