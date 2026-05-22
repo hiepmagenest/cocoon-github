@@ -1,4 +1,4 @@
-from odoo import models, fields
+from odoo import models, fields, api
 
 
 class SaleOrderInherit(models.Model):
@@ -102,4 +102,13 @@ class SaleOrderInherit(models.Model):
         copy=False
     )
     order_missing = fields.Char(
-        string='Order Missing', )
+        string='Order Missing',
+    )
+
+    @api.depends('channel_id', 'tiktok_order_status')
+    def _compute_marketplace_status(self):
+        super(SaleOrderInherit, self)._compute_marketplace_status()
+        tiktok_channel = self.env.ref('advanced_marketplace_integration.channel_tiktok', raise_if_not_found=False)
+        for order in self:
+            if order.channel_id == tiktok_channel and order.tiktok_order_status:
+                order.marketplace_status = dict(order._fields['tiktok_order_status'].selection).get(order.tiktok_order_status, '')

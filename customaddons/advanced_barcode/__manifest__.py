@@ -11,16 +11,16 @@ Adds a top-level menu where the user can scan a barcode (with a physical scanner
 or by typing) and instantly see the matching sale order's status and details.
 
 The order is resolved by:
-  1. exact match on ``sale.order.tracking_number`` (new field added by this module);
+  1. exact match on ``sale.order.tracking_number`` (from advanced_marketplace_integration module);
   2. fallback to exact match on ``sale.order.name`` (order reference).
 """,
     'depends': [
         'sale_management',
         'barcodes',
+        'advanced_marketplace_integration'
     ],
     'data': [
         'security/ir.model.access.csv',
-        'views/sale_order_views.xml',
         'views/sale_order_status_scanner_views.xml',
         'views/menus.xml',
     ],

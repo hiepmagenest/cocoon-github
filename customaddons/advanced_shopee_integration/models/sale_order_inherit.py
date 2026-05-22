@@ -26,6 +26,14 @@ class SaleOrderInherit(models.Model):
                 if shopee_id:
                     raise UserError(_(f'Shopee id: {rec.shopee_id} already exists'))
 
+    @api.depends('channel_id', 'shopee_status')
+    def _compute_marketplace_status(self):
+        super(SaleOrderInherit, self)._compute_marketplace_status()
+        shopee_channel = self.env.ref('advanced_marketplace_integration.channel_shopee', raise_if_not_found=False)
+        for order in self:
+            if order.channel_id == shopee_channel:
+                order.marketplace_status = order.shopee_status or order.marketplace_status
+
     def _cron_sync_order_from_shopee(self):
         CRON_TIME_LIMIT = 12 * 60
         start_time = time.perf_counter()

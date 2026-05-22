@@ -6,24 +6,48 @@ from odoo import models, fields, api
 class SaleOrderInherit(models.Model):
     _inherit = 'sale.order'
 
-    channel_id = fields.Many2one('marketplace.channel', string='Marketplace Channel', copy=False)
-    channel_name = fields.Char(related='channel_id.name', string='Channel Name')
-    channel_create_date = fields.Datetime(string='Channel Create Date', copy=False)
-    customer_name = fields.Char(string='Customer Name', copy=False)
-    zip_code = fields.Char(string='Zip Code', copy=False)
-    api_log_ids = fields.One2many('marketplace.api.log', 'res_id', domain=[('res_model', '=', 'sale.order')], string='API Logs')
-    warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse', copy=False)
-
+    channel_id = fields.Many2one(comodel_name='marketplace.channel', string='Sàn TMĐT', copy=False)
+    channel_name = fields.Char(related='channel_id.name', string='Sàn TMĐT')
+    channel_create_date = fields.Datetime(string='Ngày tạo trên sàn', copy=False)
+    customer_name = fields.Char(string='Tên Khách Hàng', copy=False)
+    zip_code = fields.Char(string='Mã Code', copy=False)
+    api_log_ids = fields.One2many(
+        comodel_name='marketplace.api.log',
+        inverse_name='res_id',
+        domain=[('res_model', '=', 'sale.order')],
+        string='API Logs'
+    )
+    warehouse_id = fields.Many2one(
+        comodel_name='stock.warehouse',
+        string='Nhà kho',
+        copy=False
+    )
+    marketplace_status = fields.Char(
+        string='Trạng thái trên sàn',
+        copy=False,
+        index=True,
+        tracking=True,
+        compute='_compute_marketplace_status',
+        store=True,
+        help='Raw order status synced from the external marketplace / sales channel. '
+             'Free text because each marketplace (Shopee, Lazada, Tiki, ...) uses its own vocabulary.',
+    )
     marketplace_shipping_id = fields.Many2one(
         comodel_name="marketplace.shipping",
-        string="Shipping Unit",
+        string="Đơn vị vận chuyển",
+    )
+    tracking_number = fields.Char(
+        string='Mã Vận Đơn',
+        copy=False,
+        index=True,
+        help='External tracking identifier used by marketplace and barcode scanner to look up this order.',
     )
     duplicate_order = fields.Char(
-        string='Duplicate Order',
+        string='Đơn trùng',
         compute='_compute_duplicate_order',
         store=True,
         copy=False,
-        help='Name of the duplicate order if one exists with the same name'
+        help='Đơn trùng giống về sản phẩm và trạng thái'
     )
 
     @api.model_create_multi
@@ -40,41 +64,52 @@ class SaleOrderInherit(models.Model):
         if self.channel_id and self.channel_id.warehouse_id:
             self.warehouse_id = self.channel_id.warehouse_id
 
-    @api.depends('name', 'channel_id', 'order_line', 'order_line.product_id', 'order_line.product_uom_qty', 'marketplace_shipping_id')
+    @api.depends('channel_id', 'order_line', 'order_line.product_id', 'order_line.product_uom_qty', 'marketplace_shipping_id', 'state')
     def _compute_duplicate_order(self):
         for order in self:
             duplicate_order = False
-            if order.name and order.name != '/' and order.channel_id:
-                domain = [('name', '=', order.name)]
+            if order.channel_id and order.state == 'draft':
+                domain = [
+                    ('channel_id', '=', order.channel_id.id),
+                    ('marketplace_shipping_id', '=', order.marketplace_shipping_id.id),
+                    ('state', 'in', ['draft'])
+                ]
                 if order.id:
                     domain.append(('id', '!=', order.id))
+
                 existing_orders = self.search(domain)
 
-                for existing in existing_orders:
-                    # Check if marketplace_shipping_id is the same
-                    if order.marketplace_shipping_id != existing.marketplace_shipping_id:
-                        continue
+                # Build order lines dict for current order
+                order_line_name = f"{order.channel_name}-{order.marketplace_shipping_id.name}"
+                order_lines_dict = {}
+                for line in order.order_line:
+                    key = (line.product_id.id, line.product_uom_qty)
+                    order_lines_dict[key] = order_lines_dict.get(key, 0) + 1
+                    order_line_name += f"-ID: {line.product_id.id}-QTY: {line.product_uom_qty}"
 
-                    # Check if order lines (products and quantities) are the same
+                for existing in existing_orders:
+                    # Check if order lines count matches
                     if len(order.order_line) != len(existing.order_line):
                         continue
 
                     # Compare products and quantities
-                    order_lines_dict = {}
-                    for line in order.order_line:
-                        key = (line.product_id.id, line.product_uom_qty)
-                        order_lines_dict[key] = order_lines_dict.get(key, 0) + 1
-
                     existing_lines_dict = {}
                     for line in existing.order_line:
                         key = (line.product_id.id, line.product_uom_qty)
                         existing_lines_dict[key] = existing_lines_dict.get(key, 0) + 1
 
                     if order_lines_dict == existing_lines_dict:
-                        duplicate_order = existing.name
+                        duplicate_order = order_line_name
+                        if not existing.duplicate_order:
+                            existing.duplicate_order = order_line_name
                         break
 
             order.duplicate_order = duplicate_order
+
+    @api.depends('channel_id')
+    def _compute_marketplace_status(self):
+        for order in self:
+            order.marketplace_status = ""
 
     def unlink(self):
         res = super().unlink()

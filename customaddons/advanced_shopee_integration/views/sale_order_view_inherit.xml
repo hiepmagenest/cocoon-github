@@ -12,7 +12,7 @@
                     <field name="shopee_id" string="shopee id" readonly="True"
                            invisible="not channel_name or channel_name.lower() != 'shopee'"/>
                     <field name="shopee_status" string="shopee status" readonly="True"
-                           invisible="not channel_name or channel_name.lower() != 'shopee'"/>
+                           invisible="not channel_name or channel_name.lower() != 'shopee'" groups="base.group_no_one"/>
                     <field name="shopee_package_number" readonly="True"
                            invisible="not channel_name or channel_name.lower() != 'shopee'"/>
                 </xpath>
