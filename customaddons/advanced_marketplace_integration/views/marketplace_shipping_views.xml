@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="marketplace_shipping_form_view" model="ir.ui.view">
+        <field name="name">marketplace.shipping.form</field>
+        <field name="model">marketplace.shipping</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="marketplace_shipping_list_view" model="ir.ui.view">
+        <field name="name">marketplace.shipping.list</field>
+        <field name="model">marketplace.shipping</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="code"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="marketplace_shipping_action" model="ir.actions.act_window">
+        <field name="name">Marketplace Shipping</field>
+        <field name="res_model">marketplace.shipping</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="marketplace_menu_shipping"
+              name="Marketplace Shipping"
+              parent="sale.menu_sale_config"
+              action="marketplace_shipping_action"
+              sequence="25"/>
+</odoo>

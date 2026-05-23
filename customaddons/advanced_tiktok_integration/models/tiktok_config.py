@@ -500,6 +500,145 @@ class TiktokConfig(models.Model):
             }
             self._update_status_orders(existing_orders, map_status)
 
+    def _create_marketplace_shipping_from_orders(self, orders):
+        """
+        Create marketplace shipping records from TikTok orders if they don't exist.
+        :param orders: list of order dictionaries from TikTok API
+        """
+        if not orders:
+            return
+
+        MarketplaceShipping = self.env['marketplace.shipping'].sudo()
+        shipping_providers = {}
+
+        # Collect unique shipping providers from orders
+        for order in orders:
+            shipping_provider_id = order.get('shipping_provider_id')
+            shipping_provider_name = order.get('shipping_provider')
+
+            if shipping_provider_id and shipping_provider_name:
+                if shipping_provider_id not in shipping_providers:
+                    shipping_providers[shipping_provider_id] = shipping_provider_name
+
+        # Check existing shipping providers
+        existing_providers = MarketplaceShipping.search([
+            ('tiktok_shipping_provider_id', 'in', list(shipping_providers.keys()))
+        ])
+        existing_provider_ids = set(existing_providers.mapped('tiktok_shipping_provider_id'))
+
+        # Create new shipping providers
+        new_providers = []
+        for provider_id, provider_name in shipping_providers.items():
+            if provider_id not in existing_provider_ids:
+                new_providers.append({
+                    'name': provider_name,
+                    'tiktok_shipping_provider_id': provider_id,
+                })
+
+        if new_providers:
+            created = MarketplaceShipping.create(new_providers)
+            self._log(
+                detail=f"Created {len(created)} new marketplace shipping providers:\n" +
+                       "\n".join([f"- {p['name']} (ID: {p['tiktok_shipping_provider_id']})" for p in new_providers]),
+                name='Create Marketplace Shipping Providers',
+            )
+
+    def get_order_detail(self, order_ids):
+        """
+        Fetch detailed order info for one or more TikTok order IDs.
+        :param order_ids: list of TikTok order ID strings
+        :return: dict with success/error message
+        """
+        headers = {
+            "Content-Type": "application/json",
+            "x-tts-access-token": self.access_token,
+        }
+
+        params = {
+            "app_key": self.api_key,
+            "timestamp": int(time.time()),
+            "access_token": self.access_token,
+            "ids": ",".join(map(str, order_ids)),
+            "shop_cipher": self.tiktok_shop_cipher,
+        }
+
+        # build sign
+        request_option = {
+            "qs": params,
+            "uri": self.tiktok_order_detail_path,
+            "headers": headers,
+            "body": {},  # GET → no body
+        }
+
+        sign = self.generate_sign(
+            request_option=request_option,
+            app_secret=self.api_secret,
+        )
+        params["sign"] = sign
+
+        url = self.host + self.tiktok_order_detail_path
+
+        try:
+            response = requests.get(url=url, params=params, headers=headers, timeout=30)
+
+            # if not success
+            if response.status_code // 100 != 2:
+                self._log(
+                    response,
+                    detail=f"TikTok get order detail failed, status: {response.status_code}",
+                    name="Get Order Detail",
+                )
+                return self._return_message_failed("Get order detail failed")
+
+            result = response.json()
+
+            if result.get("message", "").lower() != "success":
+                self._log(
+                    response,
+                    detail=f"Get order detail error: {result}",
+                    name="Get Order Detail",
+                )
+                return self._return_message_failed("Get order detail failed")
+
+            # log success
+            self._log(
+                response,
+                detail="Get order detail successfully",
+                name="Get Order Detail",
+            )
+
+            data = result.get('data')
+            if not data:
+                self._log(
+                    response,
+                    detail='Error api tiktok with none data',
+                    name='Get order detail failed'
+                )
+                return self._return_message_failed("Get order detail failed")
+
+            # Create marketplace shipping if not exists
+            self._create_marketplace_shipping_from_orders(data.get('orders', []))
+
+            # Handle the order data
+            self._tiktok_order_handler(data)
+
+            self._log(
+                response,
+                detail="Get order detail successfully",
+                name="Get Order Detail",
+            )
+
+            return self._return_message_success("Get order detail successfully")
+
+        except Exception as e:
+            self._log(
+                python_exception=e,
+                python_traceback=traceback.format_exc(),
+                name="Get Order Detail Exception",
+                detail="Exception calling TikTok order detail",
+            )
+            return self._return_message_failed("Exception calling TikTok order detail")
+
     def _create_new_orders(self, new_orders):
         create_data = []
         tiktok_customer = self.env.ref("advanced_tiktok_integration.tiktok_customer")

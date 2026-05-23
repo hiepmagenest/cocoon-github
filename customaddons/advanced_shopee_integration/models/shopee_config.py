@@ -143,6 +143,56 @@ class ShoppeConfig(models.Model):
     # Shopee-specific internal methods
     # ==========================================
 
+    def _create_marketplace_shipping_from_orders(self, order_list):
+        """
+        Create marketplace shipping records from Shopee orders if they don't exist.
+        :param order_list: list of order dictionaries from Shopee API
+        """
+        if not order_list:
+            return
+
+        MarketplaceShipping = self.env['marketplace.shipping'].sudo()
+        shipping_carriers = {}
+
+        # Collect unique shipping carriers from orders and packages
+        for order in order_list:
+            # Get shipping carrier from package list
+            package_list = order.get('package_list', [])
+            for package in package_list:
+                logistics_channel_id = package.get('logistics_channel_id')
+                shipping_carrier = package.get('shipping_carrier')
+
+                if logistics_channel_id and shipping_carrier:
+                    if str(logistics_channel_id) not in shipping_carriers:
+                        shipping_carriers[str(logistics_channel_id)] = shipping_carrier
+
+        if not shipping_carriers:
+            return
+
+        # Check existing shipping carriers
+        existing_carriers = MarketplaceShipping.search([
+            ('shopee_logistics_channel_id', 'in', list(shipping_carriers.keys()))
+        ])
+        existing_carrier_ids = set(existing_carriers.mapped('shopee_logistics_channel_id'))
+
+        # Create new shipping carriers
+        new_carriers = []
+        for channel_id, carrier_name in shipping_carriers.items():
+            if channel_id not in existing_carrier_ids:
+                new_carriers.append({
+                    'name': carrier_name,
+                    'shopee_logistics_channel_id': channel_id,
+                })
+
+        if new_carriers:
+            created = MarketplaceShipping.create(new_carriers)
+            self.env['marketplace.api.log'].log_outgoing_request(
+                detail=f"Created {len(created)} new marketplace shipping carriers:\n" +
+                       "\n".join([f"- {c['name']} (ID: {c['shopee_logistics_channel_id']})" for c in new_carriers]),
+                name='Create Marketplace Shipping Carriers',
+                channel='shopee'
+            )
+
     def _cron_refresh_token_api_shopee(self):
         shopee_config = self.env.ref('advanced_shopee_integration.shopee_config_data')
         shop_id = int(shopee_config.shopee_shop_id)

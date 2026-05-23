@@ -9,7 +9,7 @@
             <field name="arch" type="xml">
                 <xpath expr="//field[@name='payment_term_id']" position="after">
                     <field name="tiktok_order_status" readonly="True"
-                           invisible="not channel_name or channel_name.lower() != 'tiktok'"/>
+                           invisible="not channel_name or channel_name.lower() != 'tiktok'" groups="base.group_no_one"/>
                 </xpath>
                 <xpath expr="//page[@name='order_lines']/field[@name='order_line']//list[@limit='200']/field[@name='discount']" position="after">
                     <field name="tiktok_platform_discount" optional="hide"/>

@@ -6,13 +6,49 @@ from odoo import models, fields, api
 class SaleOrderInherit(models.Model):
     _inherit = 'sale.order'
 
-    channel_id = fields.Many2one('marketplace.channel', string='Marketplace Channel', copy=False)
-    channel_name = fields.Char(related='channel_id.name', string='Channel Name')
-    channel_create_date = fields.Datetime(string='Channel Create Date', copy=False)
-    customer_name = fields.Char(string='Customer Name', copy=False)
-    zip_code = fields.Char(string='Zip Code', copy=False)
-    api_log_ids = fields.One2many('marketplace.api.log', 'res_id', domain=[('res_model', '=', 'sale.order')], string='API Logs')
-    warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse', copy=False)
+    channel_id = fields.Many2one(comodel_name='marketplace.channel', string='Sàn TMĐT', copy=False)
+    channel_name = fields.Char(related='channel_id.name', string='Sàn TMĐT')
+    channel_create_date = fields.Datetime(string='Ngày tạo trên sàn', copy=False)
+    customer_name = fields.Char(string='Tên Khách Hàng', copy=False)
+    zip_code = fields.Char(string='Mã Code', copy=False)
+    api_log_ids = fields.One2many(
+        comodel_name='marketplace.api.log',
+        inverse_name='res_id',
+        domain=[('res_model', '=', 'sale.order')],
+        string='API Logs'
+    )
+    warehouse_id = fields.Many2one(
+        comodel_name='stock.warehouse',
+        string='Nhà kho',
+        copy=False
+    )
+    marketplace_status = fields.Char(
+        string='Trạng thái trên sàn',
+        copy=False,
+        index=True,
+        tracking=True,
+        compute='_compute_marketplace_status',
+        store=True,
+        help='Raw order status synced from the external marketplace / sales channel. '
+             'Free text because each marketplace (Shopee, Lazada, Tiki, ...) uses its own vocabulary.',
+    )
+    marketplace_shipping_id = fields.Many2one(
+        comodel_name="marketplace.shipping",
+        string="Đơn vị vận chuyển",
+    )
+    tracking_number = fields.Char(
+        string='Mã Vận Đơn',
+        copy=False,
+        index=True,
+        help='External tracking identifier used by marketplace and barcode scanner to look up this order.',
+    )
+    duplicate_order = fields.Char(
+        string='Đơn trùng',
+        compute='_compute_duplicate_order',
+        store=True,
+        copy=False,
+        help='Đơn trùng giống về sản phẩm và trạng thái'
+    )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -27,6 +63,26 @@ class SaleOrderInherit(models.Model):
     def _onchange_channel_id(self):
         if self.channel_id and self.channel_id.warehouse_id:
             self.warehouse_id = self.channel_id.warehouse_id
+
+    @api.depends('channel_id', 'order_line', 'order_line.product_id', 'order_line.product_uom_qty', 'marketplace_shipping_id', 'state')
+    def _compute_duplicate_order(self):
+        for order in self:
+            duplicate_order = False
+            if order.channel_id:
+                # Build order lines dict for current order
+                dup_order_name = f"{order.channel_name}-{order.marketplace_shipping_id.name}"
+                # Sort order_line by product id
+                sorted_lines = order.order_line.sorted(key=lambda l: l.product_id.id)
+                for line in sorted_lines:
+                    dup_order_name += f" - CODE: {line.product_id.default_code} - QTY: {line.product_uom_qty}"
+                duplicate_order = dup_order_name
+
+            order.duplicate_order = duplicate_order
+
+    @api.depends('channel_id')
+    def _compute_marketplace_status(self):
+        for order in self:
+            order.marketplace_status = ""
 
     def unlink(self):
         res = super().unlink()

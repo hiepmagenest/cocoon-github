@@ -13,4 +13,5 @@ from . import product_product
 from . import marketplace_product_mapping
 from . import tiktok_category
 from . import tiktok_batch_order
+from . import marketplace_shipping
 

@@ -12,3 +12,4 @@ from . import marketplace_product_mapping
 from . import shopee_webhook_queue
 from . import shopee_category
 from . import shopee_batch_order
+from . import marketplace_shipping

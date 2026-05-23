@@ -12,6 +12,126 @@
                 <field name="zip_code" readonly="1"/>
                 <field name="warehouse_id"/>
             </field>
+            <field name="payment_term_id" position="after">
+                <field name="marketplace_shipping_id" invisible="not channel_id"/>
+                <field name="marketplace_status" invisible="not channel_id"/>
+                <field name="tracking_number" invisible="not channel_id"/>
+            </field>
         </field>
+    </record>
+
+    <record id="sale_order_tree_inherit_marketplace" model="ir.ui.view">
+        <field name="name">sale.order.tree.inherit.marketplace</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <field name="date_order" position="after">
+                <field name="channel_name" string="Sàn"/>
+            </field>
+            <field name="partner_id" position="after">
+                <field name="marketplace_shipping_id"/>
+                <field name="tracking_number"/>
+                <field name="duplicate_order" optional="hide"/>
+            </field>
+            <field name="user_id" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="activity_ids" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="company_id" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="state" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
+            <field name="invoice_status" position="after">
+                <field name="marketplace_status"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_quotation_tree_marketplace_inherit" model="ir.ui.view">
+        <field name="name">view.quotation.tree.marketplace.inherit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_quotation_tree"/>
+        <field name="arch" type="xml">
+            <field name="invoice_status" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="sale_order_view_search_inherit_sale_marketplace_inherit" model="ir.ui.view">
+        <field name="name">view.sales.order.filter.marketplace.inherit</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_view_search_inherit_sale"/>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="filter_domain">
+                    ['|', '|', '|',
+                        ('name', 'ilike', self),
+                        ('client_order_ref', 'ilike', self),
+                        ('tracking_number', 'ilike', self),
+                        ('partner_id', 'child_of', self)]
+                </attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_marketplace_inherit" model="ir.ui.view">
+        <field name="name">sale.order.search.inherit.sale</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="team_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="activity_user_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="activity_type_id" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="order_line" position="after">
+                <field name="channel_id"/>
+                <field name="marketplace_shipping_id"/>
+                <field name="tracking_number"/>
+                <field name="marketplace_status"/>
+                <field name="state"/>
+                <field name="invoice_status"/>
+            </field>
+            <filter name="activities_upcoming_all" position="after">
+                <separator/>
+                <filter string="Đơn mới" name="draft_order" domain="[('state', '=', 'draft')]"/>
+            </filter>
+            <xpath expr="//group" position="inside">
+                <separator/>
+                <filter string="Sàn TMĐT" name="group_by_marketplace" context="{'group_by': 'channel_id'}"/>
+                <filter string="Đơn Trùng" name="group_by_duplicate_order" context="{'group_by': 'duplicate_order'}"/>
+                <filter string="Đơn vị vận chuyển" name="group_by_marketplace_shipping" context="{'group_by': 'marketplace_shipping_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
+        <field name="context">{
+            'search_default_my_quotation': 1,
+            'search_default_draft_order': 1,
+            'search_default_group_by_duplicate_order': 1,
+            'search_default_group_by_marketplace_shipping': 1,
+        }</field>
+    </record>
+
+    <record id="sale.action_orders" model="ir.actions.act_window">
+        <field name="search_view_id" ref="sale_order_view_search_inherit_sale_marketplace_inherit"/>
+        <field name="context">{
+            'search_default_sales': 1,
+            'search_default_group_by_duplicate_order': 1,
+            'search_default_group_by_marketplace_shipping': 1,
+        }</field>
     </record>
 </odoo>
