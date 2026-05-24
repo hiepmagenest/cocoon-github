@@ -9,4 +9,5 @@ from . import marketplace_product_mapping
 from . import marketplace_webhook_queue
 from . import marketplace_category
 from . import cocoon_batch_order
+from . import cocoon_return_scanner
 from . import marketplace_shipping

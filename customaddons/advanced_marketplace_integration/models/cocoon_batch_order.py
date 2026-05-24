@@ -31,7 +31,7 @@ class CocoonBatchOrder(models.Model):
         default=lambda self: _('New'),
     )
     batch_type = fields.Selection(
-        selection=[('same', 'Đơn trùng'), ('mixed', 'Đơn mixed')],
+        selection=[('same', 'Đơn trùng'), ('mixed', 'Đơn mixed'), ('none', 'Không có')],
         string='Loại batch',
         required=True,
         tracking=True,
@@ -42,6 +42,25 @@ class CocoonBatchOrder(models.Model):
         'batch_id',
         'order_id',
         string='Đơn hàng',
+    )
+    order_type = fields.Selection(
+        selection=[
+            ("shipping", "Giao hàng"),
+            ("return", "Hoàn hàng")
+        ],
+        string="Loại",
+        default="shipping",
+        tracking=True,
+        required=True,
+        help="Loại đơn hàng trong biên bản bàn giao"
+    )
+    marketplace_channel_id = fields.Many2one(
+        comodel_name='marketplace.channel',
+        string='Sàn'
+    )
+    marketplace_shipping_id = fields.Many2one(
+        comodel_name='marketplace.shipping',
+        string='Đơn vị vận chuyển'
     )
     order_count = fields.Integer(string='Số đơn', compute='_compute_order_count')
     coordinator_id = fields.Many2one('res.users', string='Nhân viên điều phối', tracking=True)
@@ -60,17 +79,37 @@ class CocoonBatchOrder(models.Model):
     label_filename = fields.Char()
     label_log = fields.Text(string='Log xử lý', readonly=True)
     picking_batch_id = fields.Many2one('stock.picking.batch', string='Batch Picking', readonly=True)
+    return_picking_ids = fields.Many2many(
+        comodel_name='stock.picking',
+        relation='cocoon_batch_return_picking_rel',
+        column1='batch_id',
+        column2='picking_id',
+        string='Phiếu hoàn hàng',
+    )
+    return_picking_count = fields.Integer(string='Số phiếu hoàn', compute='_compute_return_picking_count')
 
     @api.depends('order_ids')
     def _compute_order_count(self):
         for rec in self:
             rec.order_count = len(rec.order_ids)
 
+    @api.depends('return_picking_ids')
+    def _compute_return_picking_count(self):
+        for rec in self:
+            rec.return_picking_count = len(rec.return_picking_ids)
+
+    @api.onchange('order_type')
+    def _onchange_order_type(self):
+        if self.order_type == "shipping":
+            self.batch_type = "same"
+        elif self.order_type == "return":
+            self.batch_type = "none"
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code('cocoon.batch.order') or _('New')
+                vals['name'] = self.env['ir.sequence'].next_by_code('cocoon.batch.order') if vals.get("order_type") == "shipping" else self.env['ir.sequence'].next_by_code('cocoon.batch.return.order') or _('New')
         return super().create(vals_list)
 
     def action_view_orders(self):
@@ -94,6 +133,32 @@ class CocoonBatchOrder(models.Model):
             'view_mode': 'form',
             'res_id': self.picking_batch_id.id,
         }
+
+    def action_view_return_pickings(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Phiếu hoàn hàng'),
+            'res_model': 'stock.picking',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.return_picking_ids.ids)],
+        }
+
+    def action_open_return_scanner(self):
+        self.ensure_one()
+        scanner = self.env['cocoon.return.scanner'].create({'batch_id': self.id})
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Quét gói hoàn hàng'),
+            'res_model': 'cocoon.return.scanner',
+            'res_id': scanner.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    def action_print_batch_order(self):
+        self.ensure_one()
+        # Print code
 
     def action_process(self):
         """Trigger background processing. Called from button or wizard."""

@@ -33,6 +33,7 @@ class CocoonBatchOrderWizard(models.TransientModel):
         wizard = self.create({
             'order_ids': [(6, 0, orders.ids)],
             'coordinator_id': self.env.uid,
+            'order_type': 'shipping'
         })
         return {
             'type': 'ir.actions.act_window',

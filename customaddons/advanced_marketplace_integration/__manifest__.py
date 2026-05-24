@@ -6,7 +6,7 @@
     'license': 'LGPL-3',
     'category': 'Integration',
     'version': '19.0.1.0.0',
-    'depends': ['sale', 'stock', 'mail', 'stock_picking_batch'],
+    'depends': ['sale', 'stock', 'mail', 'stock_picking_batch', 'barcodes'],
     'data': [
         'security/ir.model.access.csv',
         'data/marketplace_channel_data.xml',
@@ -26,6 +26,7 @@
         'views/stock_picking_views.xml',
         'views/cocoon_batch_order_views.xml',
         'views/cocoon_batch_order_wizard_views.xml',
+        'views/cocoon_return_scanner_views.xml',
     ],
     'images': [],
     'application': False,

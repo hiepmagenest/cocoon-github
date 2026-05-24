@@ -14,6 +14,10 @@
                             class="btn-primary"
                             invisible="state not in ('draft', 'failed')"
                             confirm="Bạn có chắc muốn xử lý batch này? Hệ thống sẽ gọi API và lấy nhãn trong nền."/>
+                    <button name="action_print_batch_order"
+                            string="In biên bản"
+                            type="object"
+                            class="btn-primary"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,processing,ready"/>
                 </header>
@@ -36,13 +40,28 @@
                                 class="oe_stat_button" icon="fa-list-alt">
                             <field name="order_count" widget="statinfo" string="Đơn hàng"/>
                         </button>
+                        <button name="action_view_return_pickings" type="object"
+                                class="oe_stat_button" icon="fa-undo"
+                                invisible="order_type != 'return' or return_picking_count == 0">
+                            <field name="return_picking_count" widget="statinfo" string="Phiếu hoàn"/>
+                        </button>
+                        <button name="action_open_return_scanner" type="object"
+                                class="oe_stat_button" icon="fa-barcode"
+                                invisible="order_type != 'return'">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Quét hoàn</span>
+                            </div>
+                        </button>
                     </div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
                     <group>
                         <group>
-                            <field name="batch_type" readonly="state != 'draft'"/>
+                            <field name="order_type" readonly="state != 'draft'"/>
+                            <field name="batch_type" readonly="state != 'draft'" invisible="order_type == 'return'"/>
+                            <field name="marketplace_channel_id" required="order_type == 'return'" invisible="order_type == 'shipping'" options="{'no_create_edit': True}"/>
+                            <field name="marketplace_shipping_id" required="order_type == 'return'" invisible="order_type == 'shipping'" options="{'no_create_edit': True}"/>
                             <field name="coordinator_id"/>
                             <field name="label_filename" invisible="1"/>
                             <field name="label_file" filename="label_filename" widget="binary"/>
@@ -60,6 +79,21 @@
                                            decoration-danger="state == 'cancel'"/>
                                     <field name="amount_total" sum="Tổng"/>
                                     <field name="date_order"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Picking trả hàng" name="return_picking" invisible="order_type == 'shipping'">
+                            <field name="return_picking_ids" readonly="1">
+                                <list create="false" edit="false" delete="false">
+                                    <field name="name"/>
+                                    <field name="origin"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'done'"
+                                           decoration-warning="state == 'assigned'"
+                                           decoration-info="state == 'confirmed'"
+                                           decoration-muted="state == 'cancel'"/>
+                                    <field name="scheduled_date" string="Ngày dự kiến"/>
+                                    <field name="date_done" string="Ngày hoàn thành" optional="show"/>
                                 </list>
                             </field>
                         </page>
