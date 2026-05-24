@@ -52,6 +52,7 @@
                             <group string="Fulfillment Paths">
                                 <field name="shopee_path_get_shipping_parameter"/>
                                 <field name="shopee_path_ship_order"/>
+                                <field name="shopee_path_batch_ship_order"/>
                                 <field name="shopee_path_get_tracking_number"/>
                                 <field name="shopee_path_get_shipping_document_parameter"/>
                                 <field name="shopee_path_create_shipping_document"/>

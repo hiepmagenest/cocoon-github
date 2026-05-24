@@ -14,6 +14,11 @@
                             class="btn-primary"
                             invisible="state not in ('draft', 'failed')"
                             confirm="Bạn có chắc muốn xử lý batch này? Hệ thống sẽ gọi API và lấy nhãn trong nền."/>
+                    <button name="action_retry_labels"
+                                    type="object"
+                                    string="Retry tất cả lỗi"
+                                    class="btn-warning mb-3"
+                                    invisible="not label_error_ids"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,processing,ready"/>
                 </header>
@@ -43,9 +48,11 @@
                     <group>
                         <group>
                             <field name="batch_type" readonly="state != 'draft'"/>
+                            <field name="channel_id" readonly="state != 'draft'"/>
+                            <field name="marketplace_shipping_id" readonly="state != 'draft'"/>
                             <field name="coordinator_id"/>
                             <field name="label_filename" invisible="1"/>
-                            <field name="label_file" filename="label_filename" widget="binary"/>
+                            <field name="label_file" filename="label_filename" widget="binary" readonly="1"/>
                         </group>
                     </group>
                     <notebook>
@@ -60,6 +67,19 @@
                                            decoration-danger="state == 'cancel'"/>
                                     <field name="amount_total" sum="Tổng"/>
                                     <field name="date_order"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Đơn lỗi nhãn" name="label_errors">
+                            <field name="label_error_ids">
+                                <list>
+                                    <field name="order_id" string="Đơn hàng"/>
+                                    <field name="error_message" string="Mô tả lỗi"/>
+                                    <button name="action_retry_single"
+                                            type="object"
+                                            string="In lẻ"
+                                            icon="fa-refresh"
+                                            class="btn-sm btn-warning"/>
                                 </list>
                             </field>
                         </page>
@@ -125,8 +145,10 @@ if records:
             <div name="button_box" position="inside">
                 <button name="action_view_batch_orders" type="object"
                         class="oe_stat_button" icon="fa-cubes"
-                        invisible="batch_order_count == 0">
-                    <field name="batch_order_count" widget="statinfo" string="Batch"/>
+                        invisible="not batch_order_id">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Batch Order</span>
+                    </div>
                 </button>
             </div>
         </field>
@@ -147,6 +169,11 @@ if records:
                         name="action_create_mixed_batch_picking"
                         type="object"
                         class="btn-secondary"/>
+            </xpath>
+            <xpath expr="//field[@name='amount_total']" position="after">
+                <field name="batch_order_id"
+                       string="Batch Order"
+                       optional="show"/>
             </xpath>
         </field>
     </record>
