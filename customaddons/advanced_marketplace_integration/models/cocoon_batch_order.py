@@ -6,7 +6,7 @@ import threading
 import traceback
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -92,6 +92,11 @@ class CocoonBatchOrder(models.Model):
     )
     return_picking_count = fields.Integer(string='Số phiếu hoàn', compute='_compute_return_picking_count')
 
+    cocoon_return_product_ids = fields.One2many(
+        comodel_name="cocoon.return.product",
+        inverse_name="batch_id",
+    )
+
     @api.depends('order_ids')
     def _compute_order_count(self):
         for rec in self:
@@ -159,6 +164,79 @@ class CocoonBatchOrder(models.Model):
             'view_mode': 'form',
             'target': 'current',
         }
+
+    def action_confirm_return(self):
+        self.ensure_one()
+        if not self.cocoon_return_product_ids:
+            raise UserError(_('Không có sản phẩm hoàn nào để xác nhận.'))
+
+        # TODO: > or = 0?
+        # unclassified = self.cocoon_return_product_ids.filtered(lambda l: l.missing_qty > 0)
+        # if unclassified:
+        #     details = '\n'.join(
+        #         f'- {l.order_id.name} / {l.product_id.display_name}: còn {l.missing_qty} chưa phân loại'
+        #         for l in unclassified
+        #     )
+        #     raise UserError(_('Các sản phẩm sau chưa phân loại đầy đủ:\n%s') % details)
+
+        type_locations = self._get_or_create_return_type_locations()
+        customer_location = self.env.ref('stock.stock_location_customers')
+        picking_type = self._get_return_picking_type()
+
+        new_pickings = self.env['stock.picking']
+        orders = self.cocoon_return_product_ids.mapped('order_id')
+
+        for order in orders:
+            lines = self.cocoon_return_product_ids.filtered(lambda l: l.order_id == order)
+            for type_num in (1, 2, 3):
+                qty_field = f'missing_type{type_num}_qty'
+                moves = []
+                for line in lines:
+                    qty = getattr(line, qty_field)
+                    if qty > 0 and line.product_id:
+                        moves.append((0, 0, {
+                            'product_id': line.product_id.id,
+                            'product_uom': line.product_id.uom_id.id,
+                            'product_uom_qty': qty,
+                            'location_id': customer_location.id,
+                            'location_dest_id': type_locations[type_num].id,
+                        }))
+                if not moves:
+                    continue
+                picking = self.env['stock.picking'].create({
+                    'origin': f'{self.name} / {order.name}',
+                    'partner_id': order.partner_id.id,
+                    'picking_type_id': picking_type.id,
+                    'location_id': customer_location.id,
+                    'location_dest_id': type_locations[type_num].id,
+                    'move_ids': moves,
+                })
+                new_pickings |= picking
+
+        if not new_pickings:
+            raise UserError(_('Không có sản phẩm nào có số lượng theo loại > 0 để tạo phiếu.'))
+
+        self.write({
+            'return_picking_ids': [(4, p.id) for p in new_pickings],
+            'state': 'ready',
+        })
+
+    def _get_or_create_return_type_locations(self):
+        mod = 'advanced_marketplace_integration'
+        return {
+            1: self.env.ref(f'{mod}.cocoon_return_location_type1'),
+            2: self.env.ref(f'{mod}.cocoon_return_location_type2'),
+            3: self.env.ref(f'{mod}.cocoon_return_location_type3'),
+        }
+
+    def _get_return_picking_type(self):
+        picking_type = self.env['stock.picking.type'].search([
+            ('code', '=', 'incoming'),
+            ('warehouse_id', '!=', False),
+        ], limit=1)
+        if not picking_type:
+            raise UserError(_('Không tìm thấy loại phiếu nhập kho. Vui lòng kiểm tra cấu hình kho.'))
+        return picking_type
 
     def action_process(self):
         """Trigger background processing. Called from button or wizard."""
@@ -363,6 +441,59 @@ class CocoonBatchLabelError(models.Model):
         if not batch.label_error_ids:
             vals['state'] = 'ready'
         batch.write(vals)
+
+
+class CocoonReturnProduct(models.Model):
+    _name = 'cocoon.return.product'
+    _description = 'Product for Return'
+    _order = 'id asc'
+
+    batch_id = fields.Many2one(
+        comodel_name='cocoon.batch.order',
+        required=True,
+        ondelete='cascade'
+    )
+    order_id = fields.Many2one(
+        comodel_name="sale.order",
+        string="Đơn hàng"
+    )
+    product_id = fields.Many2one(
+        comodel_name="product.product",
+        string="Sản phẩm"
+    )
+    quantity = fields.Integer(
+        string="Số lượng"
+    )
+    missing_qty = fields.Integer(
+        string="Số lượng thiếu",
+        compute="_compute_missing_qty"
+    )
+    missing_type1_qty = fields.Integer(
+        string="Loại 1",
+        default=0,
+    )
+    missing_type2_qty = fields.Integer(
+        string="Loại 2",
+        default=0,
+    )
+    missing_type3_qty = fields.Integer(
+        string="Loại 3",
+        default=0,
+    )
+
+    @api.depends("order_id", "product_id", "quantity", "missing_type1_qty", "missing_type2_qty", "missing_type3_qty")
+    def _compute_missing_qty(self):
+        for record in self:
+            record.missing_qty = record.quantity - (record.missing_type1_qty + record.missing_type2_qty + record.missing_type3_qty) if record.quantity else 0
+
+    @api.constrains('missing_type1_qty', 'missing_type2_qty', 'missing_type3_qty', 'quantity')
+    def _check_type_quantities(self):
+        for record in self:
+            total = record.missing_type1_qty + record.missing_type2_qty + record.missing_type3_qty
+            if total > record.quantity:
+                raise ValidationError(_(
+                    'Sản phẩm "%s": tổng số lượng theo loại (%d) vượt quá số lượng hoàn (%d).'
+                ) % (record.product_id.display_name, total, record.quantity))
 
 
 class SaleOrderBatch(models.Model):

@@ -47,6 +47,14 @@ class CocoonReturnScanner(models.TransientModel):
         string='Phiếu hoàn đã tạo',
         readonly=True,
     )
+    return_product_ids = fields.Many2many(
+        comodel_name='cocoon.return.product',
+        relation='cocoon_return_scanner_product_rel',
+        column1='scanner_id',
+        column2='product_line_id',
+        string='Sản phẩm hoàn đã ghi nhận',
+        readonly=True,
+    )
 
     def action_process_manual(self):
         self.ensure_one()
@@ -103,17 +111,14 @@ class CocoonReturnScanner(models.TransientModel):
         return_data = return_orders[0] if return_orders else {}
         return_items = return_data.get('return_line_items') or return_data.get('items', [])
         platform = self.batch_id.channel_id.platform
-        new_pickings = self._create_return_pickings(done_pickings, return_items, order, platform)
+        new_lines = self._create_return_product_lines(order, return_items, platform)
 
         if self.batch_id:
-            self.batch_id.write({
-                'order_ids': [(4, order.id)],
-                'return_picking_ids': [(4, p.id) for p in new_pickings],
-            })
+            self.batch_id.write({'order_ids': [(4, order.id)]})
 
         self.sale_order_id = order.id
-        self.return_picking_ids = [(6, 0, new_pickings.ids)]
-        self.message = _('Đã tạo %d phiếu hoàn hàng cho đơn %s') % (len(new_pickings), order.name)
+        self.return_product_ids = [(4, line.id) for line in new_lines]
+        self.message = _('Đã ghi nhận %d sản phẩm hoàn cho đơn %s') % (len(new_lines), order.name)
         self.message_type = 'success'
 
     def _find_sale_order_from_return_package(self, return_package_id):
@@ -157,6 +162,87 @@ class CocoonReturnScanner(models.TransientModel):
             return False
 
         return (sale_order, return_orders)
+
+    def _resolve_return_products(self, return_items, sale_order, platform):
+        """Map return items from API to {product_id: quantity}."""
+        products = {}
+        if not return_items or not sale_order:
+            return products
+
+        for return_item in return_items:
+            product = None
+            quantity = 1
+
+            if platform == 'tiktok':
+                sku_id = return_item.get('sku_id')
+                order_line_item_id = return_item.get('order_line_item_id')
+                if sku_id:
+                    product = self.env['product.product'].sudo().search([
+                        ('tiktok_sku_id', '=', sku_id)
+                    ], limit=1)
+                if not product and order_line_item_id:
+                    order_line = sale_order.order_line.filtered(
+                        lambda l: l.tiktok_line_item_id == order_line_item_id
+                    )
+                    if order_line:
+                        product = order_line[0].product_id
+
+            elif platform == 'shopee':
+                model_id = str(return_item.get('model_id', ''))
+                item_id = str(return_item.get('item_id', ''))
+                item_sku = return_item.get('item_sku')
+                variation_sku = return_item.get('variation_sku')
+                quantity = return_item.get('amount', 1)
+                if model_id:
+                    product = self.env['product.product'].sudo().search([
+                        ('shopee_item_model_id', '=', model_id)
+                    ], limit=1)
+                if not product and item_id:
+                    product = self.env['product.product'].sudo().search([
+                        ('shopee_item_id', '=', item_id)
+                    ], limit=1)
+                if not product and (variation_sku or item_sku):
+                    sku = variation_sku or item_sku
+                    product = self.env['product.product'].sudo().search([
+                        ('barcode', '=', sku)
+                    ], limit=1)
+
+            if product:
+                products[product.id] = products.get(product.id, 0) + quantity
+
+        return products
+
+    def _create_return_product_lines(self, sale_order, return_items, platform):
+        """Create cocoon.return.product lines on the batch for the scanned order."""
+        # Remove existing lines for this order to avoid duplicates on re-scan
+        self.env['cocoon.return.product'].sudo().search([
+            ('batch_id', '=', self.batch_id.id),
+            ('order_id', '=', sale_order.id),
+        ]).unlink()
+
+        products = self._resolve_return_products(return_items, sale_order, platform)
+        ReturnProduct = self.env['cocoon.return.product'].sudo()
+        new_lines = ReturnProduct
+
+        if products:
+            for product_id, qty in products.items():
+                new_lines |= ReturnProduct.create({
+                    'batch_id': self.batch_id.id,
+                    'order_id': sale_order.id,
+                    'product_id': product_id,
+                    'quantity': qty,
+                })
+        else:
+            # Fallback: use sale order lines if API returned no item detail
+            for ol in sale_order.order_line.filtered(lambda l: l.product_id):
+                new_lines |= ReturnProduct.create({
+                    'batch_id': self.batch_id.id,
+                    'order_id': sale_order.id,
+                    'product_id': ol.product_id.id,
+                    'quantity': int(ol.product_uom_qty),
+                })
+
+        return new_lines
 
     def _create_return_pickings(self, pickings, return_items=None, sale_order=None, platform=None):
         """

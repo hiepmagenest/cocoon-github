@@ -55,18 +55,13 @@
                         </group>
                     </group>
 
-                    <notebook invisible="not return_picking_ids">
-                        <page string="Phiếu hoàn đã tạo" name="return_pickings">
-                            <field name="return_picking_ids" readonly="1">
+                    <notebook invisible="not return_product_ids">
+                        <page string="Sản phẩm hoàn đã ghi nhận" name="return_products">
+                            <field name="return_product_ids" readonly="1">
                                 <list create="false" edit="false" delete="false">
-                                    <field name="name"/>
-                                    <field name="origin"/>
-                                    <field name="state" widget="badge"
-                                           decoration-success="state == 'done'"
-                                           decoration-warning="state == 'assigned'"
-                                           decoration-info="state == 'confirmed'"
-                                           decoration-muted="state == 'cancel'"/>
-                                    <field name="scheduled_date"/>
+                                    <field name="order_id" string="Đơn hàng"/>
+                                    <field name="product_id" string="Sản phẩm"/>
+                                    <field name="quantity" string="Số lượng"/>
                                 </list>
                             </field>
                         </page>

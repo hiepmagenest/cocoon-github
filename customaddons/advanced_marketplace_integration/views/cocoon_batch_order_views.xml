@@ -15,10 +15,16 @@
                             invisible="state not in ('draft', 'failed')"
                             confirm="Bạn có chắc muốn xử lý batch này? Hệ thống sẽ gọi API và lấy nhãn trong nền."/>
                     <button name="action_retry_labels"
-                                    type="object"
-                                    string="Retry tất cả lỗi"
-                                    class="btn-warning mb-3"
-                                    invisible="not label_error_ids"/>
+                            type="object"
+                            string="Retry tất cả lỗi"
+                            class="btn-warning mb-3"
+                            invisible="not label_error_ids"/>
+                    <button name="action_confirm_return"
+                            string="Xác nhận hoàn hàng"
+                            type="object"
+                            class="btn-primary"
+                            invisible="order_type != 'return' or not cocoon_return_product_ids"
+                            confirm="Hệ thống sẽ tạo phiếu nhập kho theo từng loại hoàn. Tiếp tục?"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,processing,ready"/>
                 </header>
@@ -93,6 +99,23 @@
                                             string="In lẻ"
                                             icon="fa-refresh"
                                             class="btn-sm btn-warning"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Sản phẩm hoàn" name="return_products" invisible="order_type != 'return'">
+                            <field name="cocoon_return_product_ids">
+                                <list editable="bottom">
+                                    <field name="order_id" string="Đơn hàng"/>
+                                    <field name="product_id" string="Sản phẩm"/>
+                                    <field name="quantity" string="Số lượng" sum="Tổng SL"/>
+                                    <field name="missing_qty" string="Thiếu"
+                                           readonly="1"
+                                           sum="Tổng còn lại"
+                                           decoration-danger="missing_qty &gt; 0"
+                                           decoration-success="missing_qty == 0"/>
+                                    <field name="missing_type1_qty" string="Loại 1" sum="Tổng Loại 1"/>
+                                    <field name="missing_type2_qty" string="Loại 2" sum="Tổng Loại 2"/>
+                                    <field name="missing_type3_qty" string="Loại 3" sum="Tổng Loại 3"/>
                                 </list>
                             </field>
                         </page>

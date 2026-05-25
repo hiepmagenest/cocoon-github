@@ -14,6 +14,7 @@
         'data/cron_api.xml',
         'data/special_products.xml',
         'data/batch_order_sequence.xml',
+        'data/stock_return_location_data.xml',
         'views/marketplace_connector_views.xml',
         'views/marketplace_category_views.xml',
         'views/marketplace_channel_views.xml',
