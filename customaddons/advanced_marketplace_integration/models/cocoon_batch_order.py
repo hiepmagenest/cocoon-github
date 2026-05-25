@@ -36,11 +36,9 @@ class CocoonBatchOrder(models.Model):
         required=True,
         tracking=True,
     )
-    order_ids = fields.Many2many(
+    order_ids = fields.One2many(
         'sale.order',
-        'cocoon_batch_order_sale_order_rel',
-        'batch_id',
-        'order_id',
+        'batch_order_id',
         string='Đơn hàng',
     )
     order_type = fields.Selection(
@@ -78,6 +76,20 @@ class CocoonBatchOrder(models.Model):
     label_file = fields.Binary(string='File nhãn (PDF)', attachment=True)
     label_filename = fields.Char()
     label_log = fields.Text(string='Log xử lý', readonly=True)
+    channel_id = fields.Many2one(
+        'marketplace.channel',
+        string='Channel'
+    )
+    marketplace_shipping_id = fields.Many2one(
+        'marketplace.shipping',
+        string='Đơn vị vận chuyển'
+    )
+    label_error_ids = fields.One2many(
+        'cocoon.batch.label.error',
+        'batch_id',
+        string='Đơn lỗi nhãn',
+        readonly=True,
+    )
     picking_batch_id = fields.Many2one('stock.picking.batch', string='Batch Picking', readonly=True)
     return_picking_ids = fields.Many2many(
         comodel_name='stock.picking',
@@ -166,8 +178,21 @@ class CocoonBatchOrder(models.Model):
             if rec.state not in ('draft', 'failed'):
                 raise UserError(_('Chỉ có thể xử lý batch ở trạng thái Nháp hoặc Thất bại.'))
             rec.write({'state': 'processing', 'label_log': False})
-        self.env.cr.commit()
         self._start_background_processing()
+
+    def action_retry_labels(self):
+        """Retry fetching shipping labels only for orders that failed previously."""
+        self.ensure_one()
+        failed_orders = self.label_error_ids.mapped('order_id')
+        if not failed_orders:
+            raise UserError(_('Không có đơn hàng nào cần in lại nhãn.'))
+        log_lines = list((self.label_log or '').split('\n'))
+        log_lines.append('--- Retry labels ---')
+        self._fetch_and_merge_labels(log_lines, orders=failed_orders)
+        vals = {'label_log': '\n'.join(log_lines)}
+        if not self.label_error_ids:
+            vals['state'] = 'ready'
+        self.write(vals)
 
 
     # ------------------------------------------------------------------
@@ -178,16 +203,16 @@ class CocoonBatchOrder(models.Model):
         """Main orchestration. Runs inside its own cursor (thread or cron)."""
         log_lines = []
         try:
-            # self._confirm_orders_via_api(log_lines)
+            self._confirm_orders_via_api(log_lines)
             self.order_ids.filtered(lambda o: o.state == 'draft').action_confirm()
             if self.batch_type == 'same':
                 self._fetch_and_merge_labels(log_lines)
             self._create_batch_picking(log_lines)
-            self.write({'state': 'ready', 'label_log': '\n'.join(log_lines)})
+            final_state = 'ready' if not self.label_error_ids else 'processing'
+            self.write({'state': final_state, 'label_log': '\n'.join(log_lines)})
         except Exception as e:
             log_lines.append(f'[LỖI NGHIÊM TRỌNG] {e}\n{traceback.format_exc()}')
             self.write({'state': 'failed', 'label_log': '\n'.join(log_lines)})
-        self.env.cr.commit()
 
     def _get_connector_for_platform(self, platform):
         """Return the active platform connector record, or None."""
@@ -197,7 +222,20 @@ class CocoonBatchOrder(models.Model):
         return self.env[model_name].sudo().search([('state', '=', 'connected')], limit=1)
 
     def _confirm_orders_via_api(self, log_lines):
-        for order in self.order_ids:
+        shopee_orders = self.order_ids.filtered(
+            lambda o: o.channel_id and o.channel_id.platform == 'shopee'
+        )
+        other_orders = self.order_ids - shopee_orders
+
+        if shopee_orders:
+            connector = self._get_connector_for_platform('shopee')
+            if connector:
+                connector.batch_confirm_orders(shopee_orders, log_lines)
+            else:
+                for order in shopee_orders:
+                    log_lines.append(f'[SKIP] {order.name}: connector shopee chưa kết nối.')
+
+        for order in other_orders:
             platform = order.channel_id.platform if order.channel_id else False
             if not platform:
                 log_lines.append(f'[SKIP] {order.name}: không xác định được kênh.')
@@ -210,15 +248,52 @@ class CocoonBatchOrder(models.Model):
             status = '[OK]' if ok else '[FAIL]'
             log_lines.append(f'{status} {order.name}: xác nhận vận chuyển trên {platform}.')
 
-    def _fetch_and_merge_labels(self, log_lines):
+    def _fetch_and_merge_labels(self, log_lines, orders=None):
         try:
             from pypdf import PdfReader, PdfWriter
         except ImportError:
             from PyPDF2 import PdfReader, PdfWriter
 
+        target_orders = orders if orders is not None else self.order_ids
+        if orders:
+            # Remove error records for retried orders before re-attempting
+            self.label_error_ids.filtered(lambda e: e.order_id in orders).unlink()
+
         writer = PdfWriter()
-        has_any = False
-        for order in self.order_ids:
+        # When retrying, carry over pages from the existing label file
+        if orders and self.label_file:
+            existing = PdfReader(io.BytesIO(base64.b64decode(self.label_file)))
+            for page in existing.pages:
+                writer.add_page(page)
+        has_any = bool(writer.pages)
+
+        shopee_orders = target_orders.filtered(
+            lambda o: o.channel_id and o.channel_id.platform == 'shopee'
+        )
+        other_orders = target_orders - shopee_orders
+
+        # Shopee: batch fetch
+        if shopee_orders:
+            connector = self._get_connector_for_platform('shopee')
+            if connector:
+                pdf_bytes, label_errors = connector.batch_fetch_shipping_labels(shopee_orders, log_lines)
+                if pdf_bytes:
+                    reader = PdfReader(io.BytesIO(pdf_bytes))
+                    for page in reader.pages:
+                        writer.add_page(page)
+                    has_any = True
+                for order, err_msg in label_errors.items():
+                    self.env['cocoon.batch.label.error'].create({
+                        'batch_id': self.id,
+                        'order_id': order.id,
+                        'error_message': err_msg,
+                    })
+            else:
+                for order in shopee_orders:
+                    log_lines.append(f'[SKIP] {order.name}: connector shopee chưa kết nối, bỏ qua lấy nhãn.')
+
+        # Other platforms: per-order
+        for order in other_orders:
             platform = order.channel_id.platform if order.channel_id else False
             if not platform:
                 continue
@@ -226,18 +301,20 @@ class CocoonBatchOrder(models.Model):
             if not connector:
                 log_lines.append(f'[SKIP] {order.name}: connector {platform} chưa kết nối, bỏ qua lấy nhãn.')
                 continue
-            pdf_bytes = connector.fetch_shipping_label(order)
-            if not pdf_bytes:
-                log_lines.append(f'[FAIL] {order.name}: lấy nhãn thất bại.')
-                continue
             try:
+                pdf_bytes = connector.fetch_shipping_label(order)
                 reader = PdfReader(io.BytesIO(pdf_bytes))
                 for page in reader.pages:
                     writer.add_page(page)
                 has_any = True
                 log_lines.append(f'[OK] {order.name}: đã thêm nhãn vào PDF.')
             except Exception as e:
-                log_lines.append(f'[FAIL] {order.name}: lỗi đọc PDF nhãn - {e}')
+                log_lines.append(f'[FAIL] {order.name}: {e}')
+                self.env['cocoon.batch.label.error'].create({
+                    'batch_id': self.id,
+                    'order_id': order.id,
+                    'error_message': str(e),
+                })
 
         if has_any:
             buf = io.BytesIO()
@@ -279,35 +356,48 @@ class CocoonBatchOrder(models.Model):
                 _logger.exception('Cron: error processing batch %s', batch.name)
 
 
+class CocoonBatchLabelError(models.Model):
+    _name = 'cocoon.batch.label.error'
+    _description = 'Batch Label Error'
+    _order = 'id asc'
+
+    batch_id = fields.Many2one('cocoon.batch.order', required=True, ondelete='cascade')
+    order_id = fields.Many2one('sale.order', string='Đơn hàng', required=True)
+    error_message = fields.Char(string='Mô tả lỗi', readonly=True)
+
+    def action_retry_single(self):
+        self.ensure_one()
+        batch = self.batch_id
+        log_lines = list((batch.label_log or '').split('\n'))
+        log_lines.append(f'--- Retry đơn {self.order_id.name} ---')
+        batch._fetch_and_merge_labels(log_lines, orders=self.order_id)
+        vals = {'label_log': '\n'.join(log_lines)}
+        if not batch.label_error_ids:
+            vals['state'] = 'ready'
+        batch.write(vals)
+
+
 class SaleOrderBatch(models.Model):
     _inherit = 'sale.order'
 
-    batch_order_ids = fields.Many2many(
+    batch_order_id = fields.Many2one(
         'cocoon.batch.order',
-        'cocoon_batch_order_sale_order_rel',
-        'order_id',
-        'batch_id',
-        string='Batch Orders',
+        string='Batch Order',
+        ondelete='set null',
+        index=True,
         readonly=True,
     )
-    batch_order_count = fields.Integer(
-        compute='_compute_batch_order_count',
-        string='Batch Orders',
-    )
-
-    @api.depends('batch_order_ids')
-    def _compute_batch_order_count(self):
-        for rec in self:
-            rec.batch_order_count = len(rec.batch_order_ids)
 
     def action_view_batch_orders(self):
         self.ensure_one()
+        if not self.batch_order_id:
+            return
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Batch Orders'),
+            'name': _('Batch Order'),
             'res_model': 'cocoon.batch.order',
-            'view_mode': 'list,form',
-            'domain': [('order_ids', 'in', self.id)],
+            'view_mode': 'form',
+            'res_id': self.batch_order_id.id,
         }
 
     def action_create_batch_order(self):

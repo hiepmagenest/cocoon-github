@@ -36,6 +36,7 @@ class ShoppeConfig(models.Model):
     # Fulfillment
     shopee_path_get_shipping_parameter = fields.Char(string='Path get shipping parameter')
     shopee_path_ship_order = fields.Char(string='Path ship order')
+    shopee_path_batch_ship_order = fields.Char(string='Path batch ship order')
     shopee_path_get_tracking_number = fields.Char(string='Get tracking number')
     shopee_path_get_shipping_document_parameter = fields.Char(string='Get shipping document parameter')
     shopee_path_create_shipping_document = fields.Char(string='Create shipping document')

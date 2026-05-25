@@ -30,6 +30,7 @@ class CocoonBatchOrderWizard(models.TransientModel):
     def action_open_wizard_for_orders(self, orders):
         if not orders:
             raise UserError(_('Vui lòng chọn ít nhất một đơn hàng.'))
+        self._validate_orders()
         wizard = self.create({
             'order_ids': [(6, 0, orders.ids)],
             'coordinator_id': self.env.uid,
@@ -67,19 +68,36 @@ class CocoonBatchOrderWizard(models.TransientModel):
                 'Các đơn hàng sau đã thuộc một batch đang hoạt động:\n%s'
             ) % ', '.join(already_in.mapped('name')))
 
+        # Đơn trùng: tất cả đơn phải có cùng duplicate_order
+        if self.batch_type == 'same':
+            dup_values = set(
+                v for v in self.order_ids.mapped('duplicate_order') if v
+            )
+            if len(dup_values) > 1:
+                raise UserError(_(
+                    'Các đơn hàng không cùng nhóm đơn trùng (sản phẩm/kênh/vận chuyển khác nhau).\n'
+                    'Vui lòng chọn lại các đơn có cùng sản phẩm, kênh và đơn vị vận chuyển.'
+                ))
+            if not dup_values:
+                raise UserError(_(
+                    'Các đơn hàng chưa có thông tin đơn trùng. '
+                    'Hãy đảm bảo đơn đã có kênh và đơn vị vận chuyển.'
+                ))
+
     def action_confirm(self):
         self.ensure_one()
         if not self.order_ids:
             raise UserError(_('Không có đơn hàng nào được chọn.'))
-        self._validate_orders()
         batch = self.env['cocoon.batch.order'].create({
             'batch_type': self.batch_type,
             'order_ids': [(6, 0, self.order_ids.ids)],
             'coordinator_id': self.coordinator_id.id,
+            'channel_id': self.order_ids[0].channel_id.id if self.order_ids[0].channel_id else False,
+            'marketplace_shipping_id': self.order_ids[0].marketplace_shipping_id.id if self.order_ids[
+                0].marketplace_shipping_id else False
         })
         if self.batch_type == 'same':
             batch.write({'state': 'processing'})
-            self.env.cr.commit()
             batch._start_background_processing()
         return {
             'type': 'ir.actions.act_window',
