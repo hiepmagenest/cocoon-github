@@ -119,10 +119,8 @@
 
     <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
         <field name="context">{
-            'search_default_my_quotation': 1,
             'search_default_draft_order': 1,
-            'search_default_group_by_duplicate_order': 1,
-            'search_default_group_by_marketplace_shipping': 1,
+            'search_default_group_by_duplicate_order': 1
         }</field>
     </record>
 
