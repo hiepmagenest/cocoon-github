@@ -507,6 +507,18 @@ class SaleOrderInherit(models.Model):
                         'zip_code': order.get('recipient_address').get('zip_code')
                     }
                     sale_order = self.env['sale.order'].sudo().create(val)
+
+                    # Link marketplace shipping to the sale order
+                    package_list = order.get('package_list', [])
+                    if package_list:
+                        logistics_channel_id = str(package_list[0].get('logistics_channel_id', ''))
+                        if logistics_channel_id:
+                            marketplace_shipping = self.env['marketplace.shipping'].sudo().search([
+                                ('shopee_logistics_channel_id', '=', logistics_channel_id)
+                            ], limit=1)
+                            if marketplace_shipping:
+                                sale_order.marketplace_shipping_id = marketplace_shipping.id
+
                     sale_order.action_confirm()
                     #them log khi sync success
                     api_log = self.env['marketplace.api.log'].log_outgoing_request(record=sale_order,

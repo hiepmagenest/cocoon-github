@@ -470,6 +470,11 @@ class TiktokConfig(models.Model):
                      detail=f'Error api tiktok with none data',
                      name='Get order list failed')
             return False
+
+        # Create marketplace shipping if not exists
+        orders = data.get('orders', [])
+        self._create_marketplace_shipping_from_orders(orders)
+
         self._tiktok_order_handler(data)
         self._log(response,
                  detail=f'Sync Orders Successfully',
@@ -735,6 +740,22 @@ class TiktokConfig(models.Model):
             create_data.append(data)
         if create_data:
             created_orders = self.env['sale.order'].sudo().create(create_data)
+
+            # Link marketplace shipping to created orders
+            MarketplaceShipping = self.env['marketplace.shipping'].sudo()
+            for i, order in enumerate(created_orders):
+                tiktok_order = new_orders[i]
+                shipping_provider_id = tiktok_order.get('shipping_provider_id')
+
+                if shipping_provider_id:
+                    # Find the marketplace shipping record
+                    marketplace_shipping = MarketplaceShipping.search([
+                        ('tiktok_shipping_provider_id', '=', shipping_provider_id)
+                    ], limit=1)
+
+                    if marketplace_shipping:
+                        order.marketplace_shipping_id = marketplace_shipping.id
+
             order_details = []
             for order in created_orders:
                 if not order.order_missing:

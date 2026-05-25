@@ -86,6 +86,6 @@ class CocoonBatchCommon(TransactionCase):
         cls.batch = cls.env['cocoon.batch.order'].create({
             'batch_type': 'none',
             'order_type': 'return',
-            'marketplace_channel_id': cls.channel.id,
+            'channel_id': cls.channel.id,
             'marketplace_shipping_id': cls.shipping.id,
         })

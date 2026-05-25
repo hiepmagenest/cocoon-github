@@ -52,14 +52,6 @@ class CocoonBatchOrder(models.Model):
         required=True,
         help="Loại đơn hàng trong biên bản bàn giao"
     )
-    marketplace_channel_id = fields.Many2one(
-        comodel_name='marketplace.channel',
-        string='Sàn'
-    )
-    marketplace_shipping_id = fields.Many2one(
-        comodel_name='marketplace.shipping',
-        string='Đơn vị vận chuyển'
-    )
     order_count = fields.Integer(string='Số đơn', compute='_compute_order_count')
     coordinator_id = fields.Many2one('res.users', string='Nhân viên điều phối', tracking=True)
     state = fields.Selection(
@@ -167,10 +159,6 @@ class CocoonBatchOrder(models.Model):
             'view_mode': 'form',
             'target': 'current',
         }
-
-    def action_print_batch_order(self):
-        self.ensure_one()
-        # Print code
 
     def action_process(self):
         """Trigger background processing. Called from button or wizard."""

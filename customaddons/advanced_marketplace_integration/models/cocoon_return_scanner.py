@@ -65,18 +65,20 @@ class CocoonReturnScanner(models.TransientModel):
         self.message = False
         self.message_type = False
 
-        if not self.batch_id.marketplace_channel_id:
-            self.message = _('Batch chưa chọn sàn (marketplace_channel_id). Vui lòng cập nhật trước khi quét.')
+        if not self.batch_id.channel_id:
+            self.message = _('Batch chưa chọn sàn (channel_id). Vui lòng cập nhật trước khi quét.')
             self.message_type = 'warning'
             return
 
-        order = self._find_sale_order_from_return_package(barcode)
-        if not order:
+        result = self._find_sale_order_from_return_package(barcode)
+        if not result:
             if not self.message:
                 self.message = _('Không tìm thấy đơn hàng cho mã gói: %s') % barcode
                 self.message_type = 'danger'
             self.sale_order_id = False
             return
+
+        order, return_orders = result
 
         batch_shipping = self.batch_id.marketplace_shipping_id
         order_shipping = order.marketplace_shipping_id
@@ -97,7 +99,11 @@ class CocoonReturnScanner(models.TransientModel):
             self.sale_order_id = order.id
             return
 
-        new_pickings = self._create_return_pickings(done_pickings)
+        # Get return items for partial returns (TikTok uses 'return_line_items', Shopee uses 'items')
+        return_data = return_orders[0] if return_orders else {}
+        return_items = return_data.get('return_line_items') or return_data.get('items', [])
+        platform = self.batch_id.channel_id.platform
+        new_pickings = self._create_return_pickings(done_pickings, return_items, order, platform)
 
         if self.batch_id:
             self.batch_id.write({
@@ -111,58 +117,189 @@ class CocoonReturnScanner(models.TransientModel):
         self.message_type = 'success'
 
     def _find_sale_order_from_return_package(self, return_package_id):
-        platform = self.batch_id.marketplace_channel_id.platform
+        """
+        Find sale order from return package ID via marketplace API.
+        :return: tuple (sale_order, return_orders_data) or False if not found
+        """
+        platform = self.batch_id.channel_id.platform
         if not platform:
-            _logger.warning('cocoon.return.scanner: batch %s has no marketplace_channel_id set', self.batch_id.name)
-            return self.env['sale.order']
+            _logger.warning('cocoon.return.scanner: batch %s has no channel_id set', self.batch_id.name)
+            return False
 
         model_name = _PLATFORM_CONNECTOR_MODEL.get(platform)
         if not model_name or model_name not in self.env:
             _logger.warning('cocoon.return.scanner: no connector model for platform %s', platform)
-            return self.env['sale.order']
+            return False
 
         connector = self.env[model_name].sudo().search([('state', '=', 'connected')], limit=1)
         if not connector or not hasattr(connector, 'get_return_order'):
-            return self.env['sale.order']
+            return False
 
         result = connector.get_return_order(return_package_id)
         if not result:
-            return self.env['sale.order']
+            return False
 
         return_orders = result.get('return_orders', [])
 
         if not return_orders:
             self.message = _('API %s không trả về thông tin hoàn hàng cho mã: %s') % (platform, return_package_id)
             self.message_type = 'danger'
-            return self.env['sale.order']
+            return False
 
         order_id = return_orders[0].get('order_id')
         if not order_id:
             self.message = _('Dữ liệu hoàn hàng từ %s không có order_id (mã: %s)') % (platform, return_package_id)
             self.message_type = 'danger'
-            return self.env['sale.order']
+            return False
 
-        return self.env['sale.order'].sudo().search([('name', '=', order_id)], limit=1)
+        sale_order = self.env['sale.order'].sudo().search([('name', '=', order_id)], limit=1)
+        if not sale_order:
+            return False
 
-    def _create_return_pickings(self, pickings):
+        return (sale_order, return_orders)
+
+    def _create_return_pickings(self, pickings, return_items=None, sale_order=None, platform=None):
+        """
+        Create return pickings, optionally filtering by return_items for partial returns.
+        :param pickings: stock.picking recordset
+        :param return_items: list of return item dicts from marketplace API (optional)
+        :param sale_order: sale.order record (optional, used for matching line items)
+        :param platform: platform name ('tiktok' or 'shopee') to determine field mapping
+        :return: stock.picking recordset of created return pickings
+        """
         new_pickings = self.env['stock.picking']
+
+        # Build a map of products to return quantities
+        products_to_return = {}
+        if return_items and sale_order:
+            for return_item in return_items:
+                product = None
+                quantity = 1  # Default quantity
+
+                if platform == 'tiktok':
+                    # TikTok: each line item = 1 qty, match by sku_id or order_line_item_id
+                    sku_id = return_item.get('sku_id')
+                    order_line_item_id = return_item.get('order_line_item_id')
+
+                    if sku_id:
+                        product = self.env['product.product'].sudo().search([
+                            ('tiktok_sku_id', '=', sku_id)
+                        ], limit=1)
+
+                    if not product and order_line_item_id:
+                        # Try to find via sale order line
+                        order_line = sale_order.order_line.filtered(
+                            lambda l: l.tiktok_line_item_id == order_line_item_id
+                        )
+                        if order_line:
+                            product = order_line[0].product_id
+
+                    quantity = 1  # Each return line item represents 1 quantity in TikTok
+
+                elif platform == 'shopee':
+                    # Shopee: match by model_id, item_id, or SKU, and use 'amount' for quantity
+                    model_id = str(return_item.get('model_id', ''))
+                    item_id = str(return_item.get('item_id', ''))
+                    item_sku = return_item.get('item_sku')
+                    variation_sku = return_item.get('variation_sku')
+                    quantity = return_item.get('amount', 1)
+
+                    # Try matching by model_id (preferred)
+                    if model_id:
+                        product = self.env['product.product'].sudo().search([
+                            ('shopee_item_model_id', '=', model_id)
+                        ], limit=1)
+
+                    # Fallback to item_id
+                    if not product and item_id:
+                        product = self.env['product.product'].sudo().search([
+                            ('shopee_item_id', '=', item_id)
+                        ], limit=1)
+
+                    # Fallback to SKU (barcode)
+                    if not product and (variation_sku or item_sku):
+                        sku = variation_sku or item_sku
+                        product = self.env['product.product'].sudo().search([
+                            ('barcode', '=', sku)
+                        ], limit=1)
+
+                if product:
+                    products_to_return[product.id] = products_to_return.get(product.id, 0) + quantity
+
+        # Check if there's an existing return picking for any of the pickings (draft/assigned state)
+        # All returns from the same order should go into the same return picking
+        existing_return = self.env['stock.picking']
         for picking in pickings:
-            existing_returns = picking.return_ids.filtered(lambda r: r.state != 'cancel')
+            existing_returns = picking.return_ids.filtered(lambda r: r.state in ('draft', 'assigned', 'confirmed'))
             if existing_returns:
-                new_pickings |= existing_returns
-                continue
-            product_return_moves = [(0, 0, {
-                'product_id': move.product_id.id,
-                'quantity': move.quantity,
-                'move_id': move.id,
-            }) for move in picking.move_ids]
-            if not product_return_moves:
-                continue
-            return_wizard = self.env['stock.return.picking'].sudo().create({
-                'picking_id': picking.id,
-                'product_return_moves': product_return_moves,
-            })
-            new_picking = return_wizard._create_return()
-            if new_picking:
-                new_pickings |= new_picking
+                existing_return = existing_returns[0]
+                break
+
+        if existing_return:
+            # Add new products to the existing return picking
+            new_pickings |= existing_return
+            moves_to_add = []
+
+            if products_to_return:
+                # Partial return: only add products in products_to_return that aren't already in the return
+                existing_product_ids = existing_return.move_ids.mapped('product_id.id')
+
+                for picking in pickings:
+                    for move in picking.move_ids:
+                        product_id = move.product_id.id
+                        if product_id in products_to_return and product_id not in existing_product_ids:
+                            qty_to_return = min(products_to_return[product_id], move.quantity)
+                            if qty_to_return > 0:
+                                # Create new stock move for this product in the existing return picking
+                                moves_to_add.append({
+                                    'product_id': move.product_id.id,
+                                    'product_uom_qty': qty_to_return,
+                                    'product_uom': move.product_uom.id,
+                                    'picking_id': existing_return.id,
+                                    'location_id': existing_return.location_id.id,
+                                    'location_dest_id': existing_return.location_dest_id.id,
+                                    'origin_returned_move_id': move.id,
+                                    'to_refund': True,
+                                })
+                                products_to_return[product_id] -= qty_to_return
+
+            if moves_to_add:
+                self.env['stock.move'].sudo().create(moves_to_add)
+        else:
+            # No existing return picking, create a new one
+            for picking in pickings:
+                # Build return moves based on return_items if provided
+                product_return_moves = []
+                if products_to_return:
+                    # Partial return: only return products in products_to_return
+                    for move in picking.move_ids:
+                        if move.product_id.id in products_to_return:
+                            qty_to_return = min(products_to_return[move.product_id.id], move.quantity)
+                            if qty_to_return > 0:
+                                product_return_moves.append((0, 0, {
+                                    'product_id': move.product_id.id,
+                                    'quantity': qty_to_return,
+                                    'move_id': move.id,
+                                }))
+                                # Reduce the remaining quantity to return
+                                products_to_return[move.product_id.id] -= qty_to_return
+                else:
+                    # Full return: return all products
+                    product_return_moves = [(0, 0, {
+                        'product_id': move.product_id.id,
+                        'quantity': move.quantity,
+                        'move_id': move.id,
+                    }) for move in picking.move_ids]
+
+                if not product_return_moves:
+                    continue
+
+                return_wizard = self.env['stock.return.picking'].sudo().create({
+                    'picking_id': picking.id,
+                    'product_return_moves': product_return_moves,
+                })
+                new_picking = return_wizard._create_return()
+                if new_picking:
+                    new_pickings |= new_picking
+
         return new_pickings

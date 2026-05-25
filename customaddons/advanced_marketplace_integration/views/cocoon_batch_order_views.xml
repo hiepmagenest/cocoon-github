@@ -19,10 +19,6 @@
                                     string="Retry tất cả lỗi"
                                     class="btn-warning mb-3"
                                     invisible="not label_error_ids"/>
-                    <button name="action_print_batch_order"
-                            string="In biên bản"
-                            type="object"
-                            class="btn-primary"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,processing,ready"/>
                 </header>

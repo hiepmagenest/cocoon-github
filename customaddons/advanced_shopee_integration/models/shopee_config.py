@@ -389,10 +389,6 @@ class ShoppeConfig(models.Model):
                                                      name='Successfully updated product shopee inventory quantites',
                                                      channel='shopee')
 
-
-    def button_update_product_inventory_quantites_to_shopee(self):
-        self._cron_update_product_inventory_quantites_to_shopee(create_log=True)
-
     # Deactivate product
     def deactivate_active_shopee_products(self, products, active=False):
         """Unlist (deactivate) one or more products on Shopee.
@@ -644,6 +640,7 @@ class ShoppeConfig(models.Model):
                     'return_sn': result.get('return_sn', return_sn),
                     'status': result.get('status'),
                     'refund_amount': result.get('refund_amount'),
+                    'items': result.get('item', []),  # Include items for partial return handling
                 }]
             }
         except requests.exceptions.Timeout:

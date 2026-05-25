@@ -9,6 +9,14 @@ class CocoonBatchOrderWizard(models.TransientModel):
 
     order_ids = fields.Many2many('sale.order', string='Đơn hàng đã chọn')
     order_count = fields.Integer(string='Số đơn', compute='_compute_order_count')
+    order_type = fields.Selection(
+        selection=[
+            ("shipping", "Giao hàng"),
+            ("return", "Hoàn hàng")
+        ],
+        required=True,
+        default='shipping'
+    )
     batch_type = fields.Selection(
         selection=[('same', 'Đơn trùng'), ('mixed', 'Đơn mixed')],
         string='Loại batch',
@@ -90,6 +98,7 @@ class CocoonBatchOrderWizard(models.TransientModel):
             raise UserError(_('Không có đơn hàng nào được chọn.'))
         batch = self.env['cocoon.batch.order'].create({
             'batch_type': self.batch_type,
+            'order_type': self.order_type,
             'order_ids': [(6, 0, self.order_ids.ids)],
             'coordinator_id': self.coordinator_id.id,
             'channel_id': self.order_ids[0].channel_id.id if self.order_ids[0].channel_id else False,

@@ -1,0 +1,36 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# * advanced_marketplace_integration
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-05-25 04:00:00+0000\n"
+"PO-Revision-Date: 2026-05-25 04:00:00+0000\n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: vi_VN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#. module: sale
+#: model:ir.model.fields.selection,name:sale.selection__sale_order__state__draft
+msgid "Quotation"
+msgstr "Đơn mới"
+
+#. module: sale
+#: model:ir.model.fields.selection,name:sale.selection__sale_order__state__sent
+msgid "Quotation Sent"
+msgstr "Đơn mới đã gửi"
+
+#. module: sale
+#: model:ir.model.fields.selection,name:sale.selection__sale_order__state__sale
+msgid "Sales Order"
+msgstr "Đã xác nhận"
+
+#. module: sale
+#: model:ir.model.fields.selection,name:sale.selection__sale_order__state__cancel
+msgid "Cancelled"
+msgstr "Đã hủy"

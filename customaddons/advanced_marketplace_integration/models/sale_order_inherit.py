@@ -70,7 +70,7 @@ class SaleOrderInherit(models.Model):
             duplicate_order = False
             if order.channel_id:
                 # Build order lines dict for current order
-                dup_order_name = f"{order.channel_name}-{order.marketplace_shipping_id.name}"
+                dup_order_name = f"{order.channel_name} - {order.marketplace_shipping_id.name}"
                 # Sort order_line by product id
                 sorted_lines = order.order_line.sorted(key=lambda l: l.product_id.id)
                 for line in sorted_lines:
