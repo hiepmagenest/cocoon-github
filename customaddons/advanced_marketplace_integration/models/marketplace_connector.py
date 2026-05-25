@@ -76,18 +76,6 @@ class MarketplaceConnector(models.Model):
     def action_sync_categories(self):
         pass
 
-    # ------------------------------------------------------------------
-    # Batch order hooks — override in platform-specific connectors
-    # ------------------------------------------------------------------
-
-    def confirm_order_shipping(self, order):
-        """Confirm/ship the order on the marketplace. Returns True on success."""
-        return False
-
-    def fetch_shipping_label(self, order):
-        """Download the shipping label for the order. Returns PDF bytes or False."""
-        return False
-
     def _log(self, response=None, name=None, detail=None, record=None,
              python_exception=None, python_traceback=None):
         """Shortcut to create a marketplace API log for this connector's channel."""

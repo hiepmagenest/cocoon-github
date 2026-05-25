@@ -26,6 +26,7 @@
         'views/stock_picking_views.xml',
         'views/cocoon_batch_order_views.xml',
         'views/cocoon_batch_order_wizard_views.xml',
+        'views/cocoon_batch_shipping_label_views.xml',
     ],
     'images': [],
     'application': False,

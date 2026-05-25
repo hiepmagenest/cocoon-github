@@ -85,18 +85,16 @@ class TiktokConfigBatchOrder(models.Model):
             'timestamp': str(timestamp),
             'shop_cipher': self.tiktok_shop_cipher,
             'shop_id': self.tiktok_shop_id,
-        }
-        body = {
-            'package_ids': [order.tiktok_package_id],
             'document_type': 'SHIPPING_LABEL',
         }
+        body = {}
         request_option = {'qs': params, 'uri': uri, 'headers': headers, 'body': body}
         sign = self.generate_sign(request_option=request_option, app_secret=self.api_secret)
         params['sign'] = sign
         url = self.host + uri
 
         try:
-            response = requests.post(url, params=params, headers=headers, json=body, timeout=(5, 60))
+            response = requests.get(url, params=params, headers=headers, json=body, timeout=(5, 60))
             if response.status_code // 100 != 2:
                 self._log(response=response, name='TikTok fetch label', detail=f'Order {order.name}')
                 return False

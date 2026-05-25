@@ -10,3 +10,4 @@ from . import marketplace_webhook_queue
 from . import marketplace_category
 from . import cocoon_batch_order
 from . import marketplace_shipping
+from . import cocoon_batch_shipping_label

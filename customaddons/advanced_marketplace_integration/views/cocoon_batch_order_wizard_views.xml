@@ -7,10 +7,9 @@
             <form>
                 <sheet>
                     <div class="oe_title">
-                        <h2>Gom đơn</h2>
+                        <h2>In đơn trùng</h2>
                     </div>
                     <group>
-                        <field name="batch_type" widget="radio" readonly="1" invisible="1"/>
                         <field name="coordinator_id" string="Assign Picker"/>
                         <field name="order_count" string="Số đơn đã chọn" readonly="1"/>
                     </group>
