@@ -65,6 +65,8 @@ class SaleOrderInherit(models.Model):
         index=True,
         readonly=True,
     )
+    is_scanner = fields.Boolean(string='Đã quét', default=False, copy=False)
+    scan_time = fields.Datetime(string='Thời gian scan', copy=False, readonly=True)
     has_batch_label_error = fields.Boolean(
         compute='_compute_has_batch_label_error',
         store=False,
@@ -87,6 +89,11 @@ class SaleOrderInherit(models.Model):
         index=True,
         readonly=True,
     )
+
+    def write(self, vals):
+        if vals.get('batch_order_id'):
+            vals['scan_time'] = fields.Datetime.now()
+        return super().write(vals)
 
     def action_print_shipping_label_single(self):
         self.ensure_one()

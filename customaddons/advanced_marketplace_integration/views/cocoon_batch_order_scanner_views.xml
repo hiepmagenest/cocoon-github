@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="cocoon_batch_order_scanner_form_view" model="ir.ui.view">
+        <field name="name">cocoon.batch.order.scanner.form</field>
+        <field name="model">cocoon.batch.order.scanner</field>
+        <field name="arch" type="xml">
+            <form string="Quét mã đơn hàng" create="false" delete="false">
+                <field name="_barcode_scanned" widget="barcode_handler"/>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <i class="fa fa-barcode me-2"/>Quét mã đơn hàng
+                        </h1>
+                        <p class="text-muted">
+                            Batch: <field name="batch_shipping_id" readonly="1" nolabel="1" string="Batch Order"/>
+                            &amp;nbsp;—&amp;nbsp;
+                            Đã quét: <field name="scanned_count" readonly="1" nolabel="1"/>/<field name="total_count" readonly="1" nolabel="1"/>
+                        </p>
+                    </div>
+
+                    <!-- Last scanned barcode indicator -->
+                    <div class="alert alert-success my-3" role="alert"
+                         invisible="not last_barcode or not found">
+                        <i class="fa fa-check me-2"/>
+                        Tìm thấy đơn: <strong><field name="scanned_order_id" readonly="1" nolabel="1"/></strong>
+                        <button name="action_confirm_scan" type="object"
+                                string="Xác nhận" class="btn btn-sm btn-success ms-3"/>
+                    </div>
+                    <div class="alert alert-danger my-3" role="alert"
+                         invisible="not last_barcode or found">
+                        <i class="fa fa-times-circle me-2"/>
+                        Không tìm thấy đơn: <strong><field name="last_barcode" readonly="1" nolabel="1"/></strong>
+                    </div>
+
+                    <!-- Pending order (not in batch) -->
+                    <div class="alert alert-warning my-3" role="alert"
+                         invisible="not pending_order_id">
+                        <i class="fa fa-exclamation-triangle me-2"/>
+                        Đơn <strong><field name="pending_order_id" readonly="1" nolabel="1"/></strong>
+                        chưa có trong batch này.
+                        <div class="mt-2">
+                            <button name="action_confirm_add_to_batch" type="object"
+                                    string="Thêm vào batch" class="btn btn-sm btn-warning me-2"/>
+                            <button name="action_reject_add_to_batch" type="object"
+                                    string="Bỏ qua" class="btn btn-sm btn-secondary"/>
+                        </div>
+                    </div>
+
+                    <!-- Order list -->
+                    <field name="order_ids" readonly="1">
+                        <list create="false" edit="false" delete="false">
+                            <field name="name" string="Đơn hàng"/>
+                            <field name="is_scanner" string="Đã quét" widget="boolean"/>
+                            <field name="state" string="Trạng thái" widget="badge"
+                                   decoration-success="state == 'sale'"
+                                   decoration-warning="state == 'draft'"
+                                   decoration-danger="state == 'cancel'"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>
