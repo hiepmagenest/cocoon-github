@@ -44,7 +44,8 @@ class CocoonBatchOrder(models.Model):
     order_type = fields.Selection(
         selection=[
             ("shipping", "Giao hàng"),
-            ("return", "Hoàn hàng")
+            ("return", "Hoàn hàng"),
+            ("cancel", "Hủy hàng")
         ],
         string="Loại",
         default="shipping",
@@ -60,6 +61,7 @@ class CocoonBatchOrder(models.Model):
             ('processing', 'Đang xử lý'),
             ('ready', 'Sẵn sàng'),
             ('failed', 'Thất bại'),
+            ('done', 'Đã xác nhận')
         ],
         string='Trạng thái',
         default='draft',
@@ -97,6 +99,9 @@ class CocoonBatchOrder(models.Model):
         inverse_name="batch_id",
     )
 
+    def action_print_bbbg(self):
+        pass
+
     @api.depends('order_ids')
     def _compute_order_count(self):
         for rec in self:
@@ -111,14 +116,21 @@ class CocoonBatchOrder(models.Model):
     def _onchange_order_type(self):
         if self.order_type == "shipping":
             self.batch_type = "same"
-        elif self.order_type == "return":
+        else:
             self.batch_type = "none"
 
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code('cocoon.batch.order') if vals.get("order_type") == "shipping" else self.env['ir.sequence'].next_by_code('cocoon.batch.return.order') or _('New')
+                if vals.get("order_type") == "shipping":
+                    vals['name'] = self.env['ir.sequence'].next_by_code('cocoon.batch.order')
+                elif vals.get("order_type") == "return":
+                    vals['name'] = self.env['ir.sequence'].next_by_code('cocoon.batch.return.order')
+                elif vals.get("order_type") == "cancel":
+                    vals['name'] = self.env['ir.sequence'].next_by_code('cocoon.batch.cancel.order')
+                else:
+                    vals['name'] = _('New')
         return super().create(vals_list)
 
     def action_view_orders(self):

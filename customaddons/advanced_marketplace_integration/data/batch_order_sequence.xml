@@ -18,7 +18,14 @@
     <record id="sequence_cocoon_batch_return_order" model="ir.sequence">
         <field name="name">Cocoon Batch Return Order</field>
         <field name="code">cocoon.batch.return.order</field>
-        <field name="prefix">BATCHRETURN/</field>
+        <field name="prefix">BATCH/RETURN/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="sequence_cocoon_batch_cancel_order" model="ir.sequence">
+        <field name="name">Cocoon Batch Cancel Order</field>
+        <field name="code">cocoon.batch.cancel.order</field>
+        <field name="prefix">BATCH/CANCEL/</field>
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>

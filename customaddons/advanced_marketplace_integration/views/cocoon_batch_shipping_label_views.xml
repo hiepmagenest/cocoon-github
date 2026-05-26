@@ -8,19 +8,20 @@
         <field name="arch" type="xml">
             <form>
                 <header>
+                    <button name="action_print_label"
+                            type="object"
+                            string="In nhãn"
+                            class="btn-primary"
+                            invisible="state != 'ready'"/>
                     <button name="action_retry_labels"
                             type="object"
                             string="Retry tất cả lỗi"
                             class="btn-warning mb-3"
                             invisible="not label_error_ids"/>
                     <field name="state" widget="statusbar"
-                           statusbar_visible="draft,processing,ready"/>
+                           statusbar_visible="draft,processing,ready,done"/>
                 </header>
                 <sheet>
-                    <widget name="web_ribbon" title="Sẵn sàng" bg_color="text-bg-success"
-                            invisible="state != 'ready'"/>
-                    <widget name="web_ribbon" title="Đang xử lý" bg_color="text-bg-warning"
-                            invisible="state != 'processing'"/>
                     <widget name="web_ribbon" title="Thất bại" bg_color="text-bg-danger"
                             invisible="state != 'failed'"/>
                     <div class="oe_button_box" name="button_box">
@@ -40,7 +41,7 @@
                             <field name="marketplace_shipping_id" readonly="state != 'draft'"/>
                             <field name="coordinator_id"/>
                             <field name="label_filename" invisible="1"/>
-                            <field name="label_file" filename="label_filename" widget="binary" readonly="1"/>
+                            <field name="label_file" invisible="1"/>
                         </group>
                     </group>
                     <notebook>
@@ -55,6 +56,12 @@
                                            decoration-danger="state == 'cancel'"/>
                                     <field name="amount_total" sum="Tổng"/>
                                     <field name="date_order"/>
+                                    <field name="has_batch_label_error" column_invisible="1"/>
+                                    <button name="action_print_shipping_label_single"
+                                            type="object"
+                                            string="In lẻ"
+                                            icon="fa-save"
+                                            invisible="has_batch_label_error"/>
                                 </list>
                             </field>
                         </page>
@@ -65,7 +72,7 @@
                                     <field name="error_message" string="Mô tả lỗi"/>
                                     <button name="action_retry_single"
                                             type="object"
-                                            string="In lẻ"
+                                            string="Thử lại"
                                             icon="fa-refresh"
                                             class="btn-sm btn-warning"/>
                                 </list>
@@ -104,7 +111,7 @@
 
     <!-- Action -->
     <record id="cocoon_batch_shipping_label_action" model="ir.actions.act_window">
-        <field name="name">Quản lý biên bản bàn giao</field>
+        <field name="name">Bản in nhãn đơn trùng</field>
         <field name="res_model">cocoon.batch.shipping.label</field>
         <field name="view_mode">list,form</field>
     </record>
