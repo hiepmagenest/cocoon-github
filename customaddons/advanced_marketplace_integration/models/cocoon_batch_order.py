@@ -112,6 +112,19 @@ class CocoonBatchOrder(models.Model):
 
     @api.onchange('order_type')
     def _onchange_order_type(self):
+        # Check if changing order_type when return products exist
+        if self._origin.order_type and self._origin.order_type != self.order_type:
+            if self.cocoon_return_product_ids:
+                # Prevent the change and show warning
+                self.order_type = self._origin.order_type
+                return {
+                    'warning': {
+                        'title': _('Cảnh báo'),
+                        'message': _('Thay đổi loại biên bản sẽ xóa toàn bộ đơn hàng đã scan. '
+                                   'Vui lòng sử dụng nút "Đổi loại biên bản" để xác nhận thay đổi.'),
+                    }
+                }
+
         if self.order_type == "shipping":
             self.batch_type = "same"
         elif self.order_type == "return":
@@ -166,6 +179,28 @@ class CocoonBatchOrder(models.Model):
             'res_id': scanner.id,
             'view_mode': 'form',
             'target': 'current',
+        }
+
+    def action_change_order_type_wizard(self):
+        """Open wizard to confirm order type change"""
+        self.ensure_one()
+
+        # Determine new type (toggle)
+        new_type = 'shipping' if self.order_type == 'return' else 'return'
+
+        # Create wizard
+        wizard = self.env['cocoon.batch.change.type.wizard'].create({
+            'batch_id': self.id,
+            'new_type': new_type,
+        })
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Xác nhận thay đổi loại biên bản'),
+            'res_model': 'cocoon.batch.change.type.wizard',
+            'res_id': wizard.id,
+            'view_mode': 'form',
+            'target': 'new',  # Opens as a dialog
         }
 
     def action_confirm_return(self):

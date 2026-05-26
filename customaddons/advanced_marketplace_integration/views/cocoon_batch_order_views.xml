@@ -54,7 +54,16 @@
                     </div>
                     <group>
                         <group>
-                            <field name="order_type" readonly="state != 'draft'"/>
+                            <label for="order_type"/>
+                            <div class="o_row">
+                                <field name="order_type" readonly="state != 'draft'"/>
+                                <button name="action_change_order_type_wizard"
+                                        string="Đổi loại"
+                                        type="object"
+                                        class="btn-warning btn-sm"
+                                        invisible="not cocoon_return_product_ids or state != 'draft'"
+                                        icon="fa-exchange"/>
+                            </div>
                             <field name="batch_type" readonly="state != 'draft'" invisible="order_type == 'return'"/>
                             <field name="channel_id" readonly="state != 'draft'" required="order_type == 'return'"/>
                             <field name="marketplace_shipping_id" readonly="state != 'draft'" required="order_type == 'return'"/>
