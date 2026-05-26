@@ -12,7 +12,7 @@
                             string="Xác nhận hoàn hàng"
                             type="object"
                             class="btn-primary"
-                            invisible="order_type != 'return' or not cocoon_return_product_ids"
+                            invisible="order_type != 'return' or not cocoon_return_product_ids or state == 'ready'"
                             confirm="Hệ thống sẽ tạo phiếu nhập kho theo từng loại hoàn. Tiếp tục?"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,processing,ready"/>
@@ -56,8 +56,8 @@
                         <group>
                             <field name="order_type" readonly="state != 'draft'"/>
                             <field name="batch_type" readonly="state != 'draft'" invisible="order_type == 'return'"/>
-                            <field name="channel_id" readonly="state != 'draft'"/>
-                            <field name="marketplace_shipping_id" readonly="state != 'draft'"/>
+                            <field name="channel_id" readonly="state != 'draft'" required="order_type == 'return'"/>
+                            <field name="marketplace_shipping_id" readonly="state != 'draft'" required="order_type == 'return'"/>
                             <field name="coordinator_id"/>
                         </group>
                     </group>
@@ -78,8 +78,9 @@
                         </page>
                         <page string="Sản phẩm hoàn" name="return_products" invisible="order_type != 'return'">
                             <field name="cocoon_return_product_ids">
-                                <list editable="bottom">
+                                <list editable="bottom" create="false">
                                     <field name="order_id" string="Đơn hàng"/>
+                                    <field name="return_package_id" string="Mã gói hoàn" optional="show"/>
                                     <field name="product_id" string="Sản phẩm"/>
                                     <field name="quantity" string="Số lượng" sum="Tổng SL"/>
                                     <field name="missing_qty" string="Thiếu"
@@ -90,6 +91,7 @@
                                     <field name="missing_type1_qty" string="Loại 1" sum="Tổng Loại 1"/>
                                     <field name="missing_type2_qty" string="Loại 2" sum="Tổng Loại 2"/>
                                     <field name="missing_type3_qty" string="Loại 3" sum="Tổng Loại 3"/>
+                                    <field name="missing_type4_qty" string="Loại 4" sum="Tổng Loại 4"/>
                                 </list>
                             </field>
                         </page>
@@ -126,6 +128,7 @@
                   decoration-muted="state == 'draft'">
                 <field name="name"/>
                 <field name="batch_type"/>
+                <field name="order_type" string="Loại đơn"/>
                 <field name="order_count" string="Số đơn"/>
                 <field name="coordinator_id"/>
                 <field name="state" widget="badge"

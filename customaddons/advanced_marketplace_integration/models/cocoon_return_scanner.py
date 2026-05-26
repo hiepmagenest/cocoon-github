@@ -107,19 +107,31 @@ class CocoonReturnScanner(models.TransientModel):
             self.sale_order_id = order.id
             return
 
+        # Check if this return_package_id has already been scanned in this batch
+        existing_returns = self.env['cocoon.return.product'].sudo().search([
+            ('batch_id', '=', self.batch_id.id),
+            ('return_package_id', '=', barcode),
+        ])
+        if existing_returns:
+            self.message = _('Cảnh báo: Mã gói %s đã được quét trước đó. Đang cập nhật lại...') % barcode
+            self.message_type = 'warning'
+
         # Get return items for partial returns (TikTok uses 'return_line_items', Shopee uses 'items')
         return_data = return_orders[0] if return_orders else {}
         return_items = return_data.get('return_line_items') or return_data.get('items', [])
         platform = self.batch_id.channel_id.platform
-        new_lines = self._create_return_product_lines(order, return_items, platform)
+        new_lines = self._create_return_product_lines(order, return_items, platform, barcode)
 
         if self.batch_id:
             self.batch_id.write({'order_ids': [(4, order.id)]})
 
         self.sale_order_id = order.id
         self.return_product_ids = [(4, line.id) for line in new_lines]
-        self.message = _('Đã ghi nhận %d sản phẩm hoàn cho đơn %s') % (len(new_lines), order.name)
-        self.message_type = 'success'
+
+        # Update message - keep warning if it was a duplicate scan, otherwise show success
+        if self.message_type != 'warning':
+            self.message = _('Đã ghi nhận %d sản phẩm hoàn cho đơn %s') % (len(new_lines), order.name)
+            self.message_type = 'success'
 
     def _find_sale_order_from_return_package(self, return_package_id):
         """
@@ -212,12 +224,14 @@ class CocoonReturnScanner(models.TransientModel):
 
         return products
 
-    def _create_return_product_lines(self, sale_order, return_items, platform):
+    def _create_return_product_lines(self, sale_order, return_items, platform, return_package_id):
         """Create cocoon.return.product lines on the batch for the scanned order."""
-        # Remove existing lines for this order to avoid duplicates on re-scan
+        # Remove existing lines for this return_package_id to avoid duplicates on re-scan
+        # This allows multiple return packages (with different return_ids) for the same order
         self.env['cocoon.return.product'].sudo().search([
             ('batch_id', '=', self.batch_id.id),
             ('order_id', '=', sale_order.id),
+            ('return_package_id', '=', return_package_id),
         ]).unlink()
 
         products = self._resolve_return_products(return_items, sale_order, platform)
@@ -229,6 +243,7 @@ class CocoonReturnScanner(models.TransientModel):
                 new_lines |= ReturnProduct.create({
                     'batch_id': self.batch_id.id,
                     'order_id': sale_order.id,
+                    'return_package_id': return_package_id,
                     'product_id': product_id,
                     'quantity': qty,
                 })
@@ -238,6 +253,7 @@ class CocoonReturnScanner(models.TransientModel):
                 new_lines |= ReturnProduct.create({
                     'batch_id': self.batch_id.id,
                     'order_id': sale_order.id,
+                    'return_package_id': return_package_id,
                     'product_id': ol.product_id.id,
                     'quantity': int(ol.product_uom_qty),
                 })

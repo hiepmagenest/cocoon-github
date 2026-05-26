@@ -22,9 +22,9 @@ _PLATFORM_CONNECTOR_MODEL = {
 }
 
 
-class CocoonBatchOrder(models.Model):
+class CocoonBatchShippingLabel(models.Model):
     _name = 'cocoon.batch.shipping.label'
-    _description = 'Cocoon Batch Order'
+    _description = 'Cocoon Batch Shipping Label'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'create_date desc'
 

@@ -50,6 +50,7 @@ class CocoonBatchOrder(models.Model):
         default="shipping",
         tracking=True,
         required=True,
+        copy=False,
         help="Loại đơn hàng trong biên bản bàn giao"
     )
     order_count = fields.Integer(string='Số đơn', compute='_compute_order_count')
@@ -70,7 +71,7 @@ class CocoonBatchOrder(models.Model):
     label_log = fields.Text(string='Log xử lý', readonly=True)
     channel_id = fields.Many2one(
         'marketplace.channel',
-        string='Channel'
+        string='Sàn TMĐT',
     )
     marketplace_shipping_id = fields.Many2one(
         'marketplace.shipping',
@@ -89,12 +90,14 @@ class CocoonBatchOrder(models.Model):
         column1='batch_id',
         column2='picking_id',
         string='Phiếu hoàn hàng',
+        copy=False,
     )
     return_picking_count = fields.Integer(string='Số phiếu hoàn', compute='_compute_return_picking_count')
 
     cocoon_return_product_ids = fields.One2many(
         comodel_name="cocoon.return.product",
         inverse_name="batch_id",
+        copy=False,
     )
 
     @api.depends('order_ids')
@@ -170,64 +173,119 @@ class CocoonBatchOrder(models.Model):
         if not self.cocoon_return_product_ids:
             raise UserError(_('Không có sản phẩm hoàn nào để xác nhận.'))
 
-        # TODO: > or = 0?
-        # unclassified = self.cocoon_return_product_ids.filtered(lambda l: l.missing_qty > 0)
-        # if unclassified:
-        #     details = '\n'.join(
-        #         f'- {l.order_id.name} / {l.product_id.display_name}: còn {l.missing_qty} chưa phân loại'
-        #         for l in unclassified
-        #     )
-        #     raise UserError(_('Các sản phẩm sau chưa phân loại đầy đủ:\n%s') % details)
+        # Check if all type quantities are 0 (not classified at all)
+        not_classified = self.cocoon_return_product_ids.filtered(
+            lambda l: l.missing_type1_qty == 0 and l.missing_type2_qty == 0 and l.missing_type3_qty == 0 and l.missing_type4_qty == 0
+        )
+        if not_classified:
+            details = '\n'.join(
+                f'- {l.order_id.name} / {l.product_id.display_name} (Mã gói: {l.return_package_id or "N/A"})'
+                for l in not_classified
+            )
+            raise UserError(_('Các sản phẩm sau chưa được phân loại:\n%s') % details)
 
         type_locations = self._get_or_create_return_type_locations()
+        parent_location = self.env.ref('advanced_marketplace_integration.cocoon_return_location_parent')
         customer_location = self.env.ref('stock.stock_location_customers')
         picking_type = self._get_return_picking_type()
 
-        new_pickings = self.env['stock.picking']
-        orders = self.cocoon_return_product_ids.mapped('order_id')
+        # Group quantities by product and type across ALL orders
+        product_data = {}  # {product_id: {product: product_obj, total_qty: float, types: {type_num: qty}}}
+        for line in self.cocoon_return_product_ids:
+            if not line.product_id:
+                continue
 
-        for order in orders:
-            lines = self.cocoon_return_product_ids.filtered(lambda l: l.order_id == order)
-            for type_num in (1, 2, 3):
-                qty_field = f'missing_type{type_num}_qty'
-                moves = []
-                for line in lines:
-                    qty = getattr(line, qty_field)
-                    if qty > 0 and line.product_id:
-                        moves.append((0, 0, {
-                            'product_id': line.product_id.id,
-                            'product_uom': line.product_id.uom_id.id,
-                            'product_uom_qty': qty,
-                            'location_id': customer_location.id,
-                            'location_dest_id': type_locations[type_num].id,
-                        }))
-                if not moves:
-                    continue
-                picking = self.env['stock.picking'].create({
-                    'origin': f'{self.name} / {order.name}',
-                    'partner_id': order.partner_id.id,
-                    'picking_type_id': picking_type.id,
-                    'location_id': customer_location.id,
-                    'location_dest_id': type_locations[type_num].id,
-                    'move_ids': moves,
-                })
-                new_pickings |= picking
+            if line.product_id.id not in product_data:
+                product_data[line.product_id.id] = {
+                    'product': line.product_id,
+                    'total_qty': 0,
+                    'types': {}
+                }
 
-        if not new_pickings:
+            # Add to total quantity from line.quantity field
+            product_data[line.product_id.id]['total_qty'] += line.quantity
+
+            # Track type quantities for move lines
+            for type_num in (1, 2, 3, 4):
+                qty = getattr(line, f'missing_type{type_num}_qty')
+                if qty > 0:
+                    if type_num not in product_data[line.product_id.id]['types']:
+                        product_data[line.product_id.id]['types'][type_num] = 0
+                    product_data[line.product_id.id]['types'][type_num] += qty
+
+        if not product_data:
             raise UserError(_('Không có sản phẩm nào có số lượng theo loại > 0 để tạo phiếu.'))
 
+        # Create ONE picking for all returns
+        picking = self.env['stock.picking'].create({
+            'origin': self.name,
+            'picking_type_id': picking_type.id,
+            'location_id': customer_location.id,
+            'location_dest_id': parent_location.id,
+        })
+
+        # Create one move per product with total quantity
+        for product_id, data in product_data.items():
+            product = data['product']
+            total_qty = data['total_qty']
+            types = data['types']
+
+            if total_qty <= 0:
+                continue
+
+            # Create stock move in confirmed state with parent location as destination
+            move = self.env['stock.move'].create({
+                'product_id': product.id,
+                'product_uom': product.uom_id.id,
+                'product_uom_qty': total_qty,
+                'location_id': customer_location.id,
+                'location_dest_id': parent_location.id,
+                'picking_id': picking.id,
+                'state': 'confirmed',
+            })
+
+            # Create separate move lines for each type location
+            for type_num, qty in types.items():
+                if qty <= 0:
+                    continue
+
+                self.env['stock.move.line'].create({
+                    'move_id': move.id,
+                    'product_id': product.id,
+                    'product_uom_id': product.uom_id.id,
+                    'quantity': qty,
+                    'location_id': customer_location.id,
+                    'location_dest_id': type_locations[type_num].id,
+                    'picking_id': picking.id,
+                    'state': 'assigned',
+                })
+
+            # Set move to assigned state after move lines are created
+            move.write({'state': 'assigned'})
+
         self.write({
-            'return_picking_ids': [(4, p.id) for p in new_pickings],
+            'return_picking_ids': [(4, picking.id)],
             'state': 'ready',
         })
 
     def _get_or_create_return_type_locations(self):
         mod = 'advanced_marketplace_integration'
-        return {
-            1: self.env.ref(f'{mod}.cocoon_return_location_type1'),
-            2: self.env.ref(f'{mod}.cocoon_return_location_type2'),
-            3: self.env.ref(f'{mod}.cocoon_return_location_type3'),
-        }
+        locations = {}
+
+        # Try to get existing locations, create if not exists
+        for type_num in (1, 2, 3, 4):
+            try:
+                locations[type_num] = self.env.ref(f'{mod}.cocoon_return_location_type{type_num}')
+            except ValueError:
+                # Location doesn't exist, create it
+                parent_location = self.env.ref(f'{mod}.cocoon_return_location_parent')
+                locations[type_num] = self.env['stock.location'].create({
+                    'name': f'Return Type {type_num}',
+                    'usage': 'internal',
+                    'location_id': parent_location.id,
+                })
+
+        return locations
 
     def _get_return_picking_type(self):
         picking_type = self.env['stock.picking.type'].search([
@@ -253,6 +311,10 @@ class CocoonReturnProduct(models.Model):
         comodel_name="sale.order",
         string="Đơn hàng"
     )
+    return_package_id = fields.Char(
+        string="Mã gói hoàn (Return ID)",
+        help="Return package ID / barcode scanned for this product"
+    )
     product_id = fields.Many2one(
         comodel_name="product.product",
         string="Sản phẩm"
@@ -276,16 +338,20 @@ class CocoonReturnProduct(models.Model):
         string="Loại 3",
         default=0,
     )
+    missing_type4_qty = fields.Integer(
+        string="Loại 4",
+        default=0,
+    )
 
-    @api.depends("order_id", "product_id", "quantity", "missing_type1_qty", "missing_type2_qty", "missing_type3_qty")
+    @api.depends("order_id", "product_id", "quantity", "missing_type1_qty", "missing_type2_qty", "missing_type3_qty", "missing_type4_qty")
     def _compute_missing_qty(self):
         for record in self:
-            record.missing_qty = record.quantity - (record.missing_type1_qty + record.missing_type2_qty + record.missing_type3_qty) if record.quantity else 0
+            record.missing_qty = record.quantity - (record.missing_type1_qty + record.missing_type2_qty + record.missing_type3_qty + record.missing_type4_qty) if record.quantity else 0
 
-    @api.constrains('missing_type1_qty', 'missing_type2_qty', 'missing_type3_qty', 'quantity')
+    @api.constrains('missing_type1_qty', 'missing_type2_qty', 'missing_type3_qty', 'missing_type4_qty', 'quantity')
     def _check_type_quantities(self):
         for record in self:
-            total = record.missing_type1_qty + record.missing_type2_qty + record.missing_type3_qty
+            total = record.missing_type1_qty + record.missing_type2_qty + record.missing_type3_qty + record.missing_type4_qty
             if total > record.quantity:
                 raise ValidationError(_(
                     'Sản phẩm "%s": tổng số lượng theo loại (%d) vượt quá số lượng hoàn (%d).'

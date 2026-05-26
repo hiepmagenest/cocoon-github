@@ -1,6 +1,7 @@
 import random
 import datetime
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
 
 
 class SaleOrderInherit(models.Model):
