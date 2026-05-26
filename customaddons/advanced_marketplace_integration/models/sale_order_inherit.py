@@ -1,6 +1,6 @@
 import random
 import datetime
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 
 
 class SaleOrderInherit(models.Model):
@@ -50,6 +50,80 @@ class SaleOrderInherit(models.Model):
         help='Đơn trùng giống về sản phẩm và trạng thái'
     )
 
+    batch_shipping_id = fields.Many2one(
+        'cocoon.batch.shipping.label',
+        string='Shipping label',
+        ondelete='set null',
+        index=True,
+        readonly=True,
+    )
+
+    batch_order_id = fields.Many2one(
+        'cocoon.batch.order',
+        string='Batch Order',
+        ondelete='set null',
+        index=True,
+        readonly=True,
+    )
+
+    def action_view_batch_orders(self):
+        self.ensure_one()
+        if not self.batch_order_id:
+            return
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Batch Order'),
+            'res_model': 'cocoon.batch.order',
+            'view_mode': 'form',
+            'res_id': self.batch_order_id.id,
+        }
+
+    def action_view_batch_shipping(self):
+        self.ensure_one()
+        if not self.batch_order_id:
+            return
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Shipping label'),
+            'res_model': 'cocoon.batch.shipping.label',
+            'view_mode': 'form',
+            'res_id': self.batch_shipping_id.id,
+        }
+
+    def action_create_batch_order(self):
+        """Gọi từ nút header ở list view sale.order."""
+        return self.env['cocoon.batch.order.wizard'].action_open_wizard_for_orders(self)
+
+    def action_create_mixed_batch_picking(self):
+        """Gom đơn mixed: confirm draft orders rồi tạo batch picking trực tiếp, không tạo cocoon.batch.shipping.label."""
+        if not self:
+            raise UserError(_('Vui lòng chọn ít nhất một đơn hàng.'))
+        cancelled = self.filtered(lambda o: o.state == 'cancel')
+        if cancelled:
+            raise UserError(_(
+                'Các đơn hàng sau đã bị hủy:\n%s'
+            ) % ', '.join(cancelled.mapped('name')))
+
+        self.filtered(lambda o: o.state == 'draft').action_confirm()
+
+        pickings = self.mapped('picking_ids').filtered(
+            lambda p: p.state not in ('done', 'cancel')
+        )
+        if not pickings:
+            raise UserError(_('Không có phiếu kho nào để tạo Batch Picking.'))
+
+        batch = self.env['stock.picking.batch'].create({
+            'picking_ids': [(6, 0, pickings.ids)],
+            'user_id': self.env.uid,
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Batch Picking'),
+            'res_model': 'stock.picking.batch',
+            'view_mode': 'form',
+            'res_id': batch.id,
+        }
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -70,7 +144,7 @@ class SaleOrderInherit(models.Model):
             duplicate_order = False
             if order.channel_id:
                 # Build order lines dict for current order
-                dup_order_name = f"{order.channel_name}-{order.marketplace_shipping_id.name}"
+                dup_order_name = f"{order.channel_name} - {order.marketplace_shipping_id.name}"
                 # Sort order_line by product id
                 sorted_lines = order.order_line.sorted(key=lambda l: l.product_id.id)
                 for line in sorted_lines:

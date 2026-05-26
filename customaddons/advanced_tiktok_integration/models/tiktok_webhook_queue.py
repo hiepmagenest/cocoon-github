@@ -34,37 +34,37 @@ class TiktokWebhookQueue(models.Model):
                                        author_id=self.env.ref('base.user_root').sudo().partner_id.id)
                     continue
 
-            if TIKTOK_WEBHOOK_TYPE.get(tiktok_type) == "RETURN_STATUS_CHANGE":
-                data = dict_data.get("data")
-                if not data:
-                    continue
-                return_type = data.get("return_type")
-                return_status = data.get("return_status")
-
-                update_result = self._update_tiktok_return_status(dict_data)
-                queue.message_post(body=f'{update_result.get("message")}',
-                                   author_id=self.env.ref('base.user_root').sudo().partner_id.id)
-
-                if return_type == "RETURN_AND_REFUND":
-                    if return_status in ["AWAITING_BUYER_SHIP"]:
-                        result = self._create_return_order(dict_data)
-                        if not result.get("status"):
-                            queue.queue_status = 'failed'
-                            queue.message_post(body=f'{result.get("message")}',
-                                               author_id=self.env.ref('base.user_root').sudo().partner_id.id)
-                            continue
-                    if return_status in ["RETURN_OR_REFUND_REQUEST_SUCCESS"]:
-                        result = self._validate_picking_in(dict_data)
-                        if not result.get("status"):
-                            queue.queue_status = 'failed'
-                            queue.message_post(body=f'{result.get("message")}',
-                                               author_id=self.env.ref('base.user_root').sudo().partner_id.id)
-                            continue
-
-            queue.queue_status = 'completed'
-            queue.message_post(
-                body=f'Tiktok webhook processed with data: {queue.data_formatted}',
-                author_id=self.env.ref('base.user_root').sudo().partner_id.id)
+            # if TIKTOK_WEBHOOK_TYPE.get(tiktok_type) == "RETURN_STATUS_CHANGE":
+            #     data = dict_data.get("data")
+            #     if not data:
+            #         continue
+            #     return_type = data.get("return_type")
+            #     return_status = data.get("return_status")
+            #
+            #     update_result = self._update_tiktok_return_status(dict_data)
+            #     queue.message_post(body=f'{update_result.get("message")}',
+            #                        author_id=self.env.ref('base.user_root').sudo().partner_id.id)
+            #
+            #     if return_type == "RETURN_AND_REFUND":
+            #         if return_status in ["AWAITING_BUYER_SHIP"]:
+            #             result = self._create_return_order(dict_data)
+            #             if not result.get("status"):
+            #                 queue.queue_status = 'failed'
+            #                 queue.message_post(body=f'{result.get("message")}',
+            #                                    author_id=self.env.ref('base.user_root').sudo().partner_id.id)
+            #                 continue
+            #         if return_status in ["RETURN_OR_REFUND_REQUEST_SUCCESS"]:
+            #             result = self._validate_picking_in(dict_data)
+            #             if not result.get("status"):
+            #                 queue.queue_status = 'failed'
+            #                 queue.message_post(body=f'{result.get("message")}',
+            #                                    author_id=self.env.ref('base.user_root').sudo().partner_id.id)
+            #                 continue
+            #
+            # queue.queue_status = 'completed'
+            # queue.message_post(
+            #     body=f'Tiktok webhook processed with data: {queue.data_formatted}',
+            #     author_id=self.env.ref('base.user_root').sudo().partner_id.id)
 
     def _update_tiktok_order_status(self, dict_data):
         data = dict_data.get("data")

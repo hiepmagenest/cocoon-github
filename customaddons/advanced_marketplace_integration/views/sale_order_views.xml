@@ -117,6 +117,48 @@
         </field>
     </record>
 
+    <!-- Inherit sale.order form: smart button -->
+    <record id="sale_order_form_batch_smartbtn" model="ir.ui.view">
+        <field name="name">sale.order.form.batch.smartbtn</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_batch_shipping" type="object"
+                        class="oe_stat_button" icon="fa-cubes"
+                        invisible="not batch_shipping_id">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Shipping label</span>
+                    </div>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <!-- Inherit sale.order list: header button -->
+    <record id="sale_order_list_batch_header" model="ir.ui.view">
+        <field name="name">sale.order.list.batch.header</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/header" position="inside">
+                <button string="In đơn trùng"
+                        name="action_create_batch_order"
+                        type="object"
+                        class="btn-primary"/>
+                <button string="Gom đơn mixed"
+                        name="action_create_mixed_batch_picking"
+                        type="object"
+                        class="btn-secondary"/>
+            </xpath>
+            <xpath expr="//field[@name='amount_total']" position="after">
+                <field name="batch_shipping_id"
+                       string="Batch Shipping"
+                       optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
     <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
         <field name="context">{
             'search_default_draft_order': 1,
@@ -128,8 +170,7 @@
         <field name="search_view_id" ref="sale_order_view_search_inherit_sale_marketplace_inherit"/>
         <field name="context">{
             'search_default_sales': 1,
-            'search_default_group_by_duplicate_order': 1,
-            'search_default_group_by_marketplace_shipping': 1,
+            'search_default_group_by_duplicate_order': 1
         }</field>
     </record>
 </odoo>
