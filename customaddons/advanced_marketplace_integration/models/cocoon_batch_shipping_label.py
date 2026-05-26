@@ -102,6 +102,7 @@ class CocoonBatchOrder(models.Model):
             raise UserError(_('Không có đơn hàng nào cần in lại nhãn.'))
         log_lines = list((self.label_log or '').split('\n'))
         log_lines.append('--- Retry labels ---')
+        self._confirm_orders_via_api(log_lines, orders=failed_orders)
         self._fetch_and_merge_labels(log_lines, orders=failed_orders)
         vals = {'label_log': '\n'.join(log_lines)}
         if not self.label_error_ids:
@@ -133,16 +134,19 @@ class CocoonBatchOrder(models.Model):
             return None
         return self.env[model_name].sudo().search([('state', '=', 'connected')], limit=1)
 
-    def _confirm_orders_via_api(self, log_lines):
-        if self.channel_id.platform == 'shopee':
-            connector = self._get_connector_for_platform('shopee')
+    def _confirm_orders_via_api(self, log_lines, orders=None):
+        target_orders = orders if orders is not None else self.order_ids
+        _BATCH_PLATFORMS = {'shopee', 'tiktok'}
+        platform = self.channel_id.platform
+        if platform in _BATCH_PLATFORMS:
+            connector = self._get_connector_for_platform(platform)
             if connector:
-                connector.batch_confirm_orders(self.order_ids, log_lines)
+                connector.batch_confirm_orders(target_orders, log_lines)
             else:
-                log_lines.append(f'[SKIP] error: connector shopee chưa kết nối.')
+                log_lines.append(f'[SKIP] error: connector {platform} chưa kết nối.')
 
         else:
-            for order in self.order_ids:
+            for order in target_orders:
                 platform = order.channel_id.platform if order.channel_id else False
                 if not platform:
                     log_lines.append(f'[SKIP] {order.name}: không xác định được kênh.')
@@ -241,6 +245,7 @@ class CocoonBatchLabelError(models.Model):
         batch = self.batch_id
         log_lines = list((batch.label_log or '').split('\n'))
         log_lines.append(f'--- Retry đơn {self.order_id.name} ---')
+        batch._confirm_orders_via_api(log_lines, orders=self.order_id)
         batch._fetch_and_merge_labels(log_lines, orders=self.order_id)
         vals = {'label_log': '\n'.join(log_lines)}
         if not batch.label_error_ids:
