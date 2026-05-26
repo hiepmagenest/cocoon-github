@@ -19,6 +19,14 @@
                             string="In Biên bản bàn giao"
                             class="btn-primary"
                             invisible="state != 'ready'"/>
+                    <button name="action_print_goods_document"
+                            type="object"
+                            string="In chứng từ hàng hóa"
+                            invisible="not order_ids"/>
+                    <button name="action_print_tracking_list"
+                            type="object"
+                            string="In danh sách mã vận đơn"
+                            invisible="not order_ids"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,processing,ready,done"/>
                 </header>
@@ -87,8 +95,8 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Sản phẩm" name="products" invisible="order_type == 'return'">
-                            <field name="order_line_ids" readonly="1">
+                        <page string="Sản phẩm" name="products">
+                            <field name="cocoon_batch_order_line_ids" readonly="1">
                                 <list create="0" edit="0" delete="0" group_by="product_id">
                                     <field name="product_id" string="Tên sản phẩm"/>
                                     <field name="sku" string="SKU" optional="show"/>

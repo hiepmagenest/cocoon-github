@@ -86,14 +86,18 @@ class SaleOrderInherit(models.Model):
         'cocoon.batch.order',
         string='Batch Order',
         ondelete='set null',
-        index=True,
         readonly=True,
     )
 
     def write(self, vals):
         if vals.get('batch_order_id'):
             vals['scan_time'] = fields.Datetime.now()
-        return super().write(vals)
+        result = super().write(vals)
+        if 'order_line' in vals or 'batch_order_id' in vals:
+            batches = self.mapped('batch_order_id').filtered('id')
+            if batches:
+                batches._sync_batch_order_lines()
+        return result
 
     def action_print_shipping_label_single(self):
         self.ensure_one()
