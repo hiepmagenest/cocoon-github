@@ -48,6 +48,7 @@ class CocoonBatchOrder(models.Model):
             ('processing', 'Đang xử lý'),
             ('ready', 'Sẵn sàng'),
             ('failed', 'Thất bại'),
+            ('done', 'Đã in'),
         ],
         string='Trạng thái',
         default='draft',
@@ -93,6 +94,25 @@ class CocoonBatchOrder(models.Model):
             'domain': [('id', 'in', self.order_ids.ids)],
         }
 
+
+    def action_print_label(self):
+        self.ensure_one()
+        if not self.label_file:
+            raise UserError(_('Chưa có file nhãn để in.'))
+        attachment = self.env['ir.attachment'].create({
+            'name': self.label_filename or f'{self.name}_labels.pdf',
+            'type': 'binary',
+            'datas': self.label_file,
+            'res_model': self._name,
+            'res_id': self.id,
+            'mimetype': 'application/pdf',
+        })
+        self.write({'state': 'done'})
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/{attachment.id}?download=true',
+            'target': 'new',
+        }
 
     def action_retry_labels(self):
         """Retry fetching shipping labels only for orders that failed previously."""

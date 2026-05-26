@@ -14,14 +14,15 @@
                             class="btn-primary"
                             invisible="order_type != 'return' or not cocoon_return_product_ids"
                             confirm="Hệ thống sẽ tạo phiếu nhập kho theo từng loại hoàn. Tiếp tục?"/>
+                    <button name="action_print_bbbg"
+                            type="object"
+                            string="In Biên bản bàn giao"
+                            class="btn-primary"
+                            invisible="state != 'ready'"/>
                     <field name="state" widget="statusbar"
-                           statusbar_visible="draft,processing,ready"/>
+                           statusbar_visible="draft,processing,ready,done"/>
                 </header>
                 <sheet>
-                    <widget name="web_ribbon" title="Sẵn sàng" bg_color="text-bg-success"
-                            invisible="state != 'ready'"/>
-                    <widget name="web_ribbon" title="Đang xử lý" bg_color="text-bg-warning"
-                            invisible="state != 'processing'"/>
                     <widget name="web_ribbon" title="Thất bại" bg_color="text-bg-danger"
                             invisible="state != 'failed'"/>
                     <div class="oe_button_box" name="button_box">
@@ -55,7 +56,7 @@
                     <group>
                         <group>
                             <field name="order_type" readonly="state != 'draft'"/>
-                            <field name="batch_type" readonly="state != 'draft'" invisible="order_type == 'return'"/>
+                            <field name="batch_type" readonly="state != 'draft'" invisible="order_type != 'shipping'"/>
                             <field name="channel_id" readonly="state != 'draft'"/>
                             <field name="marketplace_shipping_id" readonly="state != 'draft'"/>
                             <field name="coordinator_id"/>
@@ -93,7 +94,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Picking trả hàng" name="return_picking" invisible="order_type == 'shipping'">
+                        <page string="Picking trả hàng" name="return_picking" invisible="order_type != 'return'">
                             <field name="return_picking_ids" readonly="1">
                                 <list create="false" edit="false" delete="false">
                                     <field name="name"/>

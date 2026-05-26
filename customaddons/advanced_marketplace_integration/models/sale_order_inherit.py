@@ -1,6 +1,14 @@
+import base64
+import io
 import random
 import datetime
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+
+try:
+    from pypdf import PdfWriter
+except ImportError:
+    from PyPDF2 import PdfWriter
 
 
 class SaleOrderInherit(models.Model):
@@ -57,6 +65,20 @@ class SaleOrderInherit(models.Model):
         index=True,
         readonly=True,
     )
+    has_batch_label_error = fields.Boolean(
+        compute='_compute_has_batch_label_error',
+        store=False,
+    )
+
+    @api.depends('batch_shipping_id', 'batch_shipping_id.label_error_ids')
+    def _compute_has_batch_label_error(self):
+        for order in self:
+            order.has_batch_label_error = bool(
+                order.batch_shipping_id and
+                order.batch_shipping_id.label_error_ids.filtered(
+                    lambda e: e.order_id == order
+                )
+            )
 
     batch_order_id = fields.Many2one(
         'cocoon.batch.order',
@@ -65,6 +87,43 @@ class SaleOrderInherit(models.Model):
         index=True,
         readonly=True,
     )
+
+    def action_print_shipping_label_single(self):
+        self.ensure_one()
+        platform = self.channel_id.platform if self.channel_id else False
+        if not platform:
+            raise UserError(_('Đơn hàng chưa được gán kênh bán hàng.'))
+
+        batch_label = self.env['cocoon.batch.shipping.label']
+        connector = batch_label._get_connector_for_platform(platform)
+        if not connector:
+            raise UserError(_(f'Connector {platform} chưa kết nối.'))
+
+        log_lines = []
+        if platform == 'shopee':
+            pdf_bytes, label_errors = connector.batch_fetch_shipping_labels(self, log_lines)
+            if label_errors:
+                err_msg = next(iter(label_errors.values()))
+                raise UserError(_(f'Không lấy được nhãn: {err_msg}'))
+        else:
+            pdf_bytes = connector.fetch_shipping_label(self)
+
+        if not pdf_bytes:
+            raise UserError(_('API không trả về dữ liệu nhãn vận chuyển.'))
+
+        attachment = self.env['ir.attachment'].create({
+            'name': f'{self.name}_label.pdf',
+            'type': 'binary',
+            'datas': base64.b64encode(pdf_bytes),
+            'res_model': self._name,
+            'res_id': self.id,
+            'mimetype': 'application/pdf',
+        })
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/{attachment.id}?download=true',
+            'target': 'new',
+        }
 
     def action_view_batch_orders(self):
         self.ensure_one()
