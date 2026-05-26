@@ -46,6 +46,8 @@ class ShoppeConfig(models.Model):
     shopee_path_unlist_item = fields.Char(string='Path unlist item')
     shopee_update_price_path = fields.Char(string='Path update price')
     shopee_path_get_category = fields.Char(string='Path get category')
+    # Return
+    shopee_path_get_return_detail = fields.Char(string='Path get return detail')
 
     # ==========================================
     # Override base marketplace.connector methods
@@ -387,10 +389,6 @@ class ShoppeConfig(models.Model):
                                                      name='Successfully updated product shopee inventory quantites',
                                                      channel='shopee')
 
-
-    def button_update_product_inventory_quantites_to_shopee(self):
-        self._cron_update_product_inventory_quantites_to_shopee(create_log=True)
-
     # Deactivate product
     def deactivate_active_shopee_products(self, products, active=False):
         """Unlist (deactivate) one or more products on Shopee.
@@ -552,5 +550,109 @@ class ShoppeConfig(models.Model):
                 python_exception=e,
                 name='Shopee Get Categories',
                 detail='Error traceback api Shopee'
+            )
+            return False
+
+    # ================= Get Return Order =================
+    def get_return_order(self, return_sn):
+        """Fetch Shopee return detail by return_sn and normalise to the shared
+        ``{'return_orders': [{'order_id': <order_sn>, ...}]}`` format expected
+        by ``cocoon.return.scanner._find_sale_order_from_return_package``.
+
+        API: GET /api/v2/returns/get_return_detail
+        Docs param: ``return_sn`` — the return serial number scanned from the package.
+        """
+        access_token = self.access_token
+        shop_id = int(self.shopee_shop_id)
+        partner_id = int(self.api_key)
+        partner_key = self.api_secret
+        timest = int(time.time())
+        path = self.shopee_path_get_return_detail
+
+        if not path:
+            self._log(
+                detail='shopee_path_get_return_detail is not configured.',
+                name='Shopee Get Return Detail',
+            )
+            return False
+
+        # Shopee V2 HMAC-SHA256: partner_id + path + timestamp + access_token + shop_id
+        base_string = "%s%s%s%s%s" % (partner_id, path, timest, access_token, shop_id)
+        sign = hmac.new(partner_key.encode(), base_string.encode(), hashlib.sha256).hexdigest()
+
+        url = self.host + path
+        params = {
+            "partner_id": partner_id,
+            "shop_id": shop_id,
+            "access_token": access_token,
+            "timestamp": timest,
+            "sign": sign,
+            "return_sn": return_sn,
+        }
+        headers = {"Content-Type": "application/json"}
+        try:
+            response = requests.get(url, params=params, headers=headers, timeout=(3, 30))
+            if response.status_code // 100 != 2:
+                self._log(
+                    response=response,
+                    detail=f'Error api Shopee status code: {response.status_code}',
+                    name='Shopee Get Return Detail',
+                )
+                return False
+
+            data = json.loads(response.content)
+            error = data.get('error')
+            if error:
+                self._log(
+                    response=response,
+                    detail=f'Error api Shopee: {error} - {data.get("message", "")}',
+                    name='Shopee Get Return Detail',
+                )
+                return False
+
+            result = data.get('response')
+            if not result:
+                self._log(
+                    response=response,
+                    detail='Error api Shopee: empty response body',
+                    name='Shopee Get Return Detail',
+                )
+                return False
+
+            order_sn = result.get('order_sn')
+            if not order_sn:
+                self._log(
+                    response=response,
+                    detail=f'Return detail for {return_sn} has no order_sn',
+                    name='Shopee Get Return Detail',
+                )
+                return False
+
+            self._log(
+                response=response,
+                detail=f'Successfully fetched return detail for return_sn {return_sn}',
+                name='Shopee Get Return Detail',
+            )
+            # Normalise to the shared format used by cocoon.return.scanner
+            return {
+                'return_orders': [{
+                    'order_id': order_sn,
+                    'return_sn': result.get('return_sn', return_sn),
+                    'status': result.get('status'),
+                    'refund_amount': result.get('refund_amount'),
+                    'items': result.get('item', []),  # Include items for partial return handling
+                }]
+            }
+        except requests.exceptions.Timeout:
+            self._log(
+                detail=f'URL: {url}',
+                name='Cannot connect to Shopee server!',
+            )
+            return False
+        except Exception as e:
+            self._log(
+                python_exception=e,
+                name='Shopee Get Return Detail',
+                detail='Error traceback api Shopee',
             )
             return False

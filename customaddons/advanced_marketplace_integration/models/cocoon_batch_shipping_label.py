@@ -37,7 +37,7 @@ class CocoonBatchOrder(models.Model):
     )
     order_ids = fields.One2many(
         'sale.order',
-        'batch_order_id',
+        'batch_shipping_id',
         string='Đơn hàng',
     )
     order_count = fields.Integer(string='Số đơn', compute='_compute_order_count')

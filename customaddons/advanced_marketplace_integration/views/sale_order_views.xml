@@ -124,9 +124,9 @@
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
             <div name="button_box" position="inside">
-                <button name="action_view_batch_orders" type="object"
+                <button name="action_view_batch_shipping" type="object"
                         class="oe_stat_button" icon="fa-cubes"
-                        invisible="not batch_order_id">
+                        invisible="not batch_shipping_id">
                     <div class="o_stat_info">
                         <span class="o_stat_text">Shipping label</span>
                     </div>
@@ -152,8 +152,8 @@
                         class="btn-secondary"/>
             </xpath>
             <xpath expr="//field[@name='amount_total']" position="after">
-                <field name="batch_order_id"
-                       string="Batch Order"
+                <field name="batch_shipping_id"
+                       string="Batch Shipping"
                        optional="show"/>
             </xpath>
         </field>

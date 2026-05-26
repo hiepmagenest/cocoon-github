@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="cocoon_return_location_parent" model="stock.location">
+        <field name="name">Kho hoàn hàng</field>
+        <field name="usage">view</field>
+    </record>
+
+    <record id="cocoon_return_location_type1" model="stock.location">
+        <field name="name">Hoàn - Loại 1</field>
+        <field name="usage">internal</field>
+        <field name="location_id" ref="cocoon_return_location_parent"/>
+    </record>
+
+    <record id="cocoon_return_location_type2" model="stock.location">
+        <field name="name">Hoàn - Loại 2</field>
+        <field name="usage">internal</field>
+        <field name="location_id" ref="cocoon_return_location_parent"/>
+    </record>
+
+    <record id="cocoon_return_location_type3" model="stock.location">
+        <field name="name">Hoàn - Loại 3</field>
+        <field name="usage">internal</field>
+        <field name="location_id" ref="cocoon_return_location_parent"/>
+    </record>
+
+</odoo>

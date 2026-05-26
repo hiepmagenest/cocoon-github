@@ -9,6 +9,14 @@ class CocoonBatchOrderWizard(models.TransientModel):
 
     order_ids = fields.Many2many('sale.order', string='Đơn hàng đã chọn')
     order_count = fields.Integer(string='Số đơn', compute='_compute_order_count')
+    order_type = fields.Selection(
+        selection=[
+            ("shipping", "Giao hàng"),
+            ("return", "Hoàn hàng")
+        ],
+        required=True,
+        default='shipping'
+    )
     coordinator_id = fields.Many2one(
         'res.users',
         string='Nhân viên điều phối',
@@ -28,6 +36,7 @@ class CocoonBatchOrderWizard(models.TransientModel):
         wizard = self.create({
             'order_ids': [(6, 0, orders.ids)],
             'coordinator_id': self.env.uid,
+            'order_type': 'shipping'
         })
         return {
             'type': 'ir.actions.act_window',

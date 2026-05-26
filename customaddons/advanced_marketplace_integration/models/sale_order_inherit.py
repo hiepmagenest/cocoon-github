@@ -1,6 +1,6 @@
 import random
 import datetime
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 
 
 class SaleOrderInherit(models.Model):
@@ -50,9 +50,17 @@ class SaleOrderInherit(models.Model):
         help='Đơn trùng giống về sản phẩm và trạng thái'
     )
 
-    batch_order_id = fields.Many2one(
+    batch_shipping_id = fields.Many2one(
         'cocoon.batch.shipping.label',
         string='Shipping label',
+        ondelete='set null',
+        index=True,
+        readonly=True,
+    )
+
+    batch_order_id = fields.Many2one(
+        'cocoon.batch.order',
+        string='Batch Order',
         ondelete='set null',
         index=True,
         readonly=True,
@@ -64,10 +72,22 @@ class SaleOrderInherit(models.Model):
             return
         return {
             'type': 'ir.actions.act_window',
+            'name': _('Batch Order'),
+            'res_model': 'cocoon.batch.order',
+            'view_mode': 'form',
+            'res_id': self.batch_order_id.id,
+        }
+
+    def action_view_batch_shipping(self):
+        self.ensure_one()
+        if not self.batch_order_id:
+            return
+        return {
+            'type': 'ir.actions.act_window',
             'name': _('Shipping label'),
             'res_model': 'cocoon.batch.shipping.label',
             'view_mode': 'form',
-            'res_id': self.batch_order_id.id,
+            'res_id': self.batch_shipping_id.id,
         }
 
     def action_create_batch_order(self):
@@ -124,7 +144,7 @@ class SaleOrderInherit(models.Model):
             duplicate_order = False
             if order.channel_id:
                 # Build order lines dict for current order
-                dup_order_name = f"{order.channel_name}-{order.marketplace_shipping_id.name}"
+                dup_order_name = f"{order.channel_name} - {order.marketplace_shipping_id.name}"
                 # Sort order_line by product id
                 sorted_lines = order.order_line.sorted(key=lambda l: l.product_id.id)
                 for line in sorted_lines:
