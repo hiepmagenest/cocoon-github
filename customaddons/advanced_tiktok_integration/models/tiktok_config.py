@@ -68,6 +68,7 @@ class TiktokConfig(models.Model):
     )
     #fullfilment
     tiktok_ship_package_path = fields.Char(string='Tiktok ship package path')
+    tiktok_batch_ship_package_path = fields.Char(string='Tiktok batch ship package path')
     tiktok_shipping_document_path = fields.Char(string='Tiktok shipping document path')
     #product
     tiktok_path_product_update_stock = fields.Char(string='Tiktok product update inventory path')

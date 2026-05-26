@@ -52,6 +52,7 @@
                             <group string="Fulfillment Paths">
                                 <field name="tiktok_ship_package_path"/>
                                 <field name="tiktok_shipping_document_path"/>
+                                <field name="tiktok_batch_ship_package_path"/>
                             </group>
                             <group string="Product Paths">
                                 <field name="tiktok_path_product_update_stock"/>
