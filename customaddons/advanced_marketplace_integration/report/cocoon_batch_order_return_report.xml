@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ── Report action ──────────────────────────────────────────────── -->
+
+    <record id="action_report_cocoon_batch_return" model="ir.actions.report">
+        <field name="name">Chứng từ hoàn hàng</field>
+        <field name="model">cocoon.batch.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">advanced_marketplace_integration.report_cocoon_batch_return</field>
+        <field name="report_file">advanced_marketplace_integration.report_cocoon_batch_return</field>
+        <field name="binding_model_id" ref="advanced_marketplace_integration.model_cocoon_batch_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- ── QWeb: Chứng từ hoàn hàng ──────────────────────────────────── -->
+
+    <template id="report_cocoon_batch_return">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" t-att-style="'' if doc_first else 'page-break-before: always; margin-top: 30px;'">
+
+                        <!-- Header -->
+                        <div class="row align-items-center" style="margin-bottom:10px;">
+                            <div class="col-8">
+                                <div style="font-size:10pt; margin-bottom:4px;">
+                                    <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%H:%M %d/%m/%y')"/>
+                                </div>
+                                <div>Mã số biên bản: <strong><t t-esc="doc.name"/></strong></div>
+                                <div>Loại biên bản: Hoàn hàng</div>
+                                <div>Sàn: <t t-esc="doc.channel_id.name or ''"/></div>
+                                <div>Đơn vị vận chuyển: <t t-esc="doc.marketplace_shipping_id.name or ''"/></div>
+                                <div>Người tạo: <t t-esc="doc.create_uid.name or ''"/></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
+                                     style="height:55px;" alt="barcode"/>
+                            </div>
+                        </div>
+
+                        <!-- Single product table -->
+                        <t t-set="lines" t-value="doc.cocoon_return_product_ids"/>
+                        <table class="table table-bordered table-sm" style="font-size:10.5pt;">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th style="width:4%">#</th>
+                                    <th style="width:13%">Mã vạch</th>
+                                    <th>Sản phẩm</th>
+                                    <th style="width:10%" class="text-end">Giá</th>
+                                    <th style="width:8%" class="text-center">SL</th>
+                                    <th style="width:8%" class="text-center">Thiếu</th>
+                                    <th style="width:7%" class="text-center">L1</th>
+                                    <th style="width:7%" class="text-center">L2</th>
+                                    <th style="width:7%" class="text-center">L3</th>
+                                    <th style="width:7%" class="text-center">L4</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="lines" t-as="line">
+                                    <tr>
+                                        <td><t t-esc="line_index + 1"/></td>
+                                        <td><t t-esc="line.product_id.barcode or ''"/></td>
+                                        <td><t t-esc="line.product_id.display_name"/></td>
+                                        <td class="text-end">
+                                            <t t-esc="'{:,.0f}'.format(line.product_id.list_price).replace(',', '.')"/>
+                                        </td>
+                                        <td class="text-center"><t t-esc="line.quantity"/></td>
+                                        <td class="text-center"><t t-esc="line.missing_qty"/></td>
+                                        <td class="text-center"><t t-esc="line.missing_type1_qty"/></td>
+                                        <td class="text-center"><t t-esc="line.missing_type2_qty"/></td>
+                                        <td class="text-center"><t t-esc="line.missing_type3_qty"/></td>
+                                        <td class="text-center"><t t-esc="line.missing_type4_qty"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" class="text-end"><strong>Tổng</strong></td>
+                                    <td class="text-center">
+                                        <strong><t t-esc="sum(lines.mapped('quantity'))"/></strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <strong><t t-esc="sum(lines.mapped('missing_qty'))"/></strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <strong><t t-esc="sum(lines.mapped('missing_type1_qty'))"/></strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <strong><t t-esc="sum(lines.mapped('missing_type2_qty'))"/></strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <strong><t t-esc="sum(lines.mapped('missing_type3_qty'))"/></strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <strong><t t-esc="sum(lines.mapped('missing_type4_qty'))"/></strong>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>
