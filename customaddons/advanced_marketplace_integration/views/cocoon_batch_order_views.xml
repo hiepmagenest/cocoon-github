@@ -74,10 +74,10 @@
                     </div>
                     <group>
                         <group>
-                            <field name="order_type" readonly="order_ids or state != 'draft'"/>
-                            <field name="batch_type" readonly="order_ids or state != 'draft'" invisible="order_type == 'return'"/>
-                            <field name="channel_id" readonly="order_ids or state != 'draft'"/>
-                            <field name="marketplace_shipping_id" readonly="order_ids or state != 'draft'"/>
+                            <field name="order_type" readonly="state != 'draft'"/>
+                            <field name="batch_type" readonly="state != 'draft'" invisible="order_type != 'shipping'"/>
+                            <field name="channel_id" readonly="state != 'draft'"/>
+                            <field name="marketplace_shipping_id" readonly="state != 'draft'"/>
                             <field name="coordinator_id"/>
                         </group>
                     </group>
