@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ── Report actions ─────────────────────────────────────────────── -->
+
+    <record id="action_report_cocoon_batch_goods" model="ir.actions.report">
+        <field name="name">Chứng từ hàng hóa</field>
+        <field name="model">cocoon.batch.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">advanced_marketplace_integration.report_cocoon_batch_goods</field>
+        <field name="report_file">advanced_marketplace_integration.report_cocoon_batch_goods</field>
+        <field name="binding_model_id" ref="advanced_marketplace_integration.model_cocoon_batch_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_cocoon_batch_tracking" model="ir.actions.report">
+        <field name="name">Danh sách mã vận đơn</field>
+        <field name="model">cocoon.batch.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">advanced_marketplace_integration.report_cocoon_batch_tracking</field>
+        <field name="report_file">advanced_marketplace_integration.report_cocoon_batch_tracking</field>
+        <field name="binding_model_id" ref="advanced_marketplace_integration.model_cocoon_batch_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- ── QWeb: Chứng từ hàng hóa ────────────────────────────────────── -->
+
+    <template id="report_cocoon_batch_goods">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" t-att-style="'' if doc_first else 'page-break-before: always; margin-top: 30px;'">
+
+                        <t t-set="order_type_map" t-value="{'shipping': 'Giao hàng', 'return': 'Hoàn hàng', 'cancel': 'Hủy hàng'}"/>
+                        <t t-set="batch_type_map"  t-value="{'same': 'Đơn trùng', 'mixed': 'Đơn mixed', 'none': 'Không có'}"/>
+                        <div class="row align-items-center" style="margin-bottom:10px;">
+                            <div class="col-8">
+                                <div style="font-size:10pt; margin-bottom:4px;">
+                                    <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%H:%M %d/%m/%y')"/>
+                                </div>
+                                <div>Mã số biên bản: <strong><t t-esc="doc.name"/></strong></div>
+                                <div>Loại biên bản:
+                                    <t t-esc="order_type_map.get(doc.order_type, doc.order_type)"/>
+                                    (<t t-esc="batch_type_map.get(doc.batch_type, doc.batch_type)"/>)
+                                </div>
+                                <div>Sàn: <t t-esc="doc.channel_id.name or ''"/></div>
+                                <div>Đơn vị vận chuyển: <t t-esc="doc.marketplace_shipping_id.name or ''"/></div>
+                                <div>Người tạo: <t t-esc="doc.create_uid.name or ''"/></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
+                                     style="height:55px;" alt="barcode"/>
+                            </div>
+                        </div>
+
+                        <!-- Bảng sản phẩm -->
+                        <table class="table table-bordered table-sm" style="font-size:9pt;">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th style="width:4%">#</th>
+                                    <th style="width:14%">Mã vạch</th>
+                                    <th style="width:14%">SKU</th>
+                                    <th>Sản phẩm</th>
+                                    <th style="width:12%" class="text-end">Giá</th>
+                                    <th style="width:10%" class="text-center">Tổng SL</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="doc.cocoon_batch_order_line_ids" t-as="line">
+                                    <tr>
+                                        <td><t t-esc="line_index + 1"/></td>
+                                        <td><t t-esc="line.barcode or ''"/></td>
+                                        <td><t t-esc="line.sku or ''"/></td>
+                                        <td><t t-esc="line.product_id.display_name"/></td>
+                                        <td class="text-end">
+                                            <t t-esc="'{:,.0f}'.format(line.product_id.list_price).replace(',', '.')"/>
+                                        </td>
+                                        <td class="text-center"><t t-esc="int(line.product_uom_qty)"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="5" class="text-end"><strong>Tổng</strong></td>
+                                    <td class="text-center">
+                                        <strong><t t-esc="int(sum(doc.cocoon_batch_order_line_ids.mapped('product_uom_qty')))"/></strong>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ── QWeb: Danh sách mã vận đơn ─────────────────────────────────── -->
+    <!--
+        Layout: 7 cột song song, mỗi cột 40 mã vận đơn.
+        Cứ 280 đơn (7x40) thì ngắt trang.
+    -->
+    <template id="report_cocoon_batch_tracking">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" t-att-style="'' if doc_first else 'page-break-before: always; margin-top: 30px;'">
+
+                        <!-- Header -->
+                        <div class="row align-items-center" style="margin-bottom:8px;">
+                            <div class="col-8">
+                                <h3 style="margin:0 0 4px 0;">
+                                    Vận đơn trong biên bản: <t t-esc="doc.name"/>
+                                    (<t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>)
+                                </h3>
+                                <div>Hãng vận chuyển: <strong><t t-esc="doc.marketplace_shipping_id.name or ''"/></strong></div>
+                                <div style="margin-top:2px;">Tổng số đơn hàng: <strong><t t-esc="len(doc.order_ids)"/></strong></div>
+                                <div style="margin-top:2px;">Ngày in: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/></div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
+                                     style="height:45px; display:block; margin:0 auto 4px;" alt="barcode"/>
+                                <strong>Bưu tá ký nhận</strong><br/>
+                                <span style="font-size:9pt;">(Đã nhận đủ số lượng đơn)</span>
+                            </div>
+                        </div>
+
+                        <!-- 7 mã vận đơn mỗi dòng, chỉ tạo số cột bằng số đơn thực tế -->
+                        <t t-set="orders"    t-value="list(doc.order_ids)"/>
+                        <t t-set="cols"      t-value="min(7, len(orders))"/>
+                        <t t-set="row_count" t-value="(len(orders) + cols - 1) // cols if cols else 0"/>
+
+                        <table style="width:100%; border-collapse:collapse; font-size:8pt;">
+                            <thead>
+                                <tr>
+                                    <t t-foreach="range(cols)" t-as="c">
+                                        <th style="border:1px solid #000; text-align:center; padding:3px 4px; width:26px; background:#f0f0f0;">#</th>
+                                        <th style="border:1px solid #000; padding:3px 6px; background:#f0f0f0;">Mã vận đơn</th>
+                                    </t>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="range(row_count)" t-as="row_i">
+                                    <tr>
+                                        <t t-foreach="range(cols)" t-as="col_i">
+                                            <t t-set="idx" t-value="row_i * cols + col_i"/>
+                                            <t t-if="idx &lt; len(orders)">
+                                                <td style="border:1px solid #000; text-align:center; padding:3px 4px; white-space:nowrap;">
+                                                    <t t-esc="idx + 1"/>
+                                                </td>
+                                                <td style="border:1px solid #000; padding:3px 6px; white-space:nowrap;">
+                                                    <t t-esc="orders[idx].tracking_number or orders[idx].name"/>
+                                                </td>
+                                            </t>
+                                        </t>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+</odoo>

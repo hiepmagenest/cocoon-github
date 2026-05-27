@@ -25,7 +25,7 @@ _PLATFORM_CONNECTOR_MODEL = {
 class CocoonBatchShippingLabel(models.Model):
     _name = 'cocoon.batch.shipping.label'
     _description = 'Cocoon Batch Shipping Label'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin','barcodes.barcode_events_mixin']
     _order = 'create_date desc'
 
     name = fields.Char(
@@ -71,7 +71,6 @@ class CocoonBatchShippingLabel(models.Model):
         string='Đơn lỗi nhãn',
         readonly=True,
     )
-
     @api.depends('order_ids')
     def _compute_order_count(self):
         for rec in self:

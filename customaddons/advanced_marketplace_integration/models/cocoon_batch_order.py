@@ -20,7 +20,7 @@ _PLATFORM_CONNECTOR_MODEL = {
 class CocoonBatchOrder(models.Model):
     _name = 'cocoon.batch.order'
     _description = 'Cocoon Batch Order'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'barcodes.barcode_events_mixin']
     _order = 'create_date desc'
 
     name = fields.Char(
@@ -41,6 +41,7 @@ class CocoonBatchOrder(models.Model):
         'batch_order_id',
         string='Đơn hàng',
     )
+    cocoon_batch_order_line_ids = fields.One2many('cocoon.batch.order.line', 'batch_order_id', string='Sản phẩm trong batch')
     order_type = fields.Selection(
         selection=[
             ("shipping", "Giao hàng"),
@@ -55,6 +56,7 @@ class CocoonBatchOrder(models.Model):
         help="Loại đơn hàng trong biên bản bàn giao"
     )
     order_count = fields.Integer(string='Số đơn', compute='_compute_order_count')
+    scanned_count = fields.Integer(string='Đã quét', compute='_compute_scanned_count')
     coordinator_id = fields.Many2one('res.users', string='Nhân viên điều phối', tracking=True)
     state = fields.Selection(
         selection=[
@@ -86,6 +88,7 @@ class CocoonBatchOrder(models.Model):
         readonly=True,
     )
     picking_batch_id = fields.Many2one('stock.picking.batch', string='Batch Picking', readonly=True)
+    picking_batch_name = fields.Char(related='picking_batch_id.name', string='Batch Picking', readonly=True)
     return_picking_ids = fields.Many2many(
         comodel_name='stock.picking',
         relation='cocoon_batch_return_picking_rel',
@@ -105,10 +108,77 @@ class CocoonBatchOrder(models.Model):
     def action_print_bbbg(self):
         pass
 
+    def action_print_goods_document(self):
+        self.ensure_one()
+        self._process_on_print()
+        return self.env.ref('advanced_marketplace_integration.action_report_cocoon_batch_goods').report_action(self)
+
+    def action_print_tracking_list(self):
+        self.ensure_one()
+        self._process_on_print()
+        return self.env.ref('advanced_marketplace_integration.action_report_cocoon_batch_tracking').report_action(self)
+
+    def _process_on_print(self):
+        """Tạo batch picking (nếu chưa có) và chuyển state → done."""
+        self.ensure_one()
+        if not self.picking_batch_id:
+            pickings = self.order_ids.picking_ids.filtered(
+                lambda p: p.state not in ('done', 'cancel')
+            )
+            ware_houses = self.env['stock.warehouse'].search([])
+            out_type_ids = ware_houses.mapped('out_type_id')
+            pickings = pickings.filtered(lambda p: p.picking_type_id in out_type_ids)
+            if pickings:
+                picking_type = pickings[0].picking_type_id
+                batch = self.env['stock.picking.batch'].create({
+                    'picking_type_id': picking_type.id,
+                    'picking_ids': [(6, 0, pickings.ids)],
+                })
+                self.picking_batch_id = batch.id
+        self.state = 'done'
+
     @api.depends('order_ids')
     def _compute_order_count(self):
         for rec in self:
             rec.order_count = len(rec.order_ids)
+
+    def _sync_batch_order_lines(self):
+        BatchLine = self.env['cocoon.batch.order.line']
+        for rec in self:
+            # Tính tổng qty theo product
+            qty_by_product = {}
+            for line in rec.order_ids.order_line:
+                if not line.product_id:
+                    continue
+                pid = line.product_id.id
+                qty_by_product.setdefault(pid, 0.0)
+                qty_by_product[pid] += line.product_uom_qty
+
+            existing = {bl.product_id.id: bl for bl in rec.cocoon_batch_order_line_ids}
+
+            # Update hoặc create
+            kept_ids = []
+            for pid, qty in qty_by_product.items():
+                if pid in existing:
+                    existing[pid].product_uom_qty = qty
+                    kept_ids.append(existing[pid].id)
+                else:
+                    new_line = BatchLine.create({
+                        'batch_order_id': rec.id,
+                        'product_id': pid,
+                        'product_uom_qty': qty
+                    })
+                    kept_ids.append(new_line.id)
+
+            # Xóa line không còn sản phẩm nào trong batch
+            rec.cocoon_batch_order_line_ids.filtered(lambda l: l.id not in kept_ids).unlink()
+
+
+    @api.depends('order_ids.is_scanner')
+    def _compute_scanned_count(self):
+        for rec in self:
+            rec.scanned_count = sum(1 for o in rec.order_ids if o.is_scanner)
+
 
     @api.depends('return_picking_ids')
     def _compute_return_picking_count(self):
@@ -147,7 +217,15 @@ class CocoonBatchOrder(models.Model):
                     vals['name'] = self.env['ir.sequence'].next_by_code('cocoon.batch.cancel.order')
                 else:
                     vals['name'] = _('New')
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        records._sync_batch_order_lines()
+        return records
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'order_ids' in vals:
+            self._sync_batch_order_lines()
+        return result
 
     def action_view_orders(self):
         self.ensure_one()
@@ -343,6 +421,39 @@ class CocoonBatchOrder(models.Model):
             raise UserError(_('Không tìm thấy loại phiếu nhập kho. Vui lòng kiểm tra cấu hình kho.'))
         return picking_type
 
+    def on_barcode_scanned(self, barcode):
+        self.ensure_one()
+        barcode = (barcode or '').strip()
+        if not barcode:
+            return
+
+        def warn(msg):
+            return {'warning': {'title': _('Không hợp lệ'), 'message': msg}}
+
+        if not self.channel_id:
+            return warn(_('Scan khi chưa nhập thông tin → Vui lòng chọn Sàn trước khi scan.'))
+        if not self.marketplace_shipping_id:
+            return warn(_('Scan khi chưa nhập thông tin → Vui lòng chọn Đơn vị vận chuyển trước khi scan.'))
+
+        order = self.env['sale.order'].search([('tracking_number', '=', barcode)], limit=1)
+        if not order:
+            return warn(_('Không tìm thấy đơn. Vui lòng scan lại'))
+
+        if order.state == 'cancel':
+            return warn(_('Đơn đã bị hủy'))
+        if self.channel_id and order.channel_id != self.channel_id:
+            return warn(_('Đơn không thuộc sàn. Vui lòng kiểm tra lại.'))
+        if self.marketplace_shipping_id and order.marketplace_shipping_id != self.marketplace_shipping_id:
+            return warn(_('Đơn không thuộc đơn vị vận chuyển đã chọn'))
+        if order.batch_order_id and order.batch_order_id != self:
+            return warn(_('Đơn đã thuộc biên bản.'))
+        if order in self.order_ids:
+            return warn(_('Đơn đã có trong biên bản'))
+        if self.batch_type == 'same' and self.order_ids:
+            batch_pattern = self.order_ids[0].duplicate_order
+            if order.duplicate_order != batch_pattern:
+                return warn(_('Đơn trùng không cùng với đơn trùng trong biên bản. Vui lòng kiểm tra lại.'))
+        order.write({'batch_order_id': self._origin or self.id})
 
 class CocoonReturnProduct(models.Model):
     _name = 'cocoon.return.product'

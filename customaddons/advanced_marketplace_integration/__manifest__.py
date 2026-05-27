@@ -25,6 +25,7 @@
         'views/sale_order_views.xml',
         'views/product_views.xml',
         'views/stock_picking_views.xml',
+        'report/cocoon_batch_order_report.xml',
         'views/cocoon_batch_order_views.xml',
         'views/cocoon_batch_order_wizard_views.xml',
         'wizard/cocoon_batch_change_type_wizard_views.xml',
