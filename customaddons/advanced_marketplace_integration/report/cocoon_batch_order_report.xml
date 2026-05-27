@@ -109,48 +109,52 @@
                         <!-- Header -->
                         <div class="row align-items-center" style="margin-bottom:8px;">
                             <div class="col-8">
-                                <h3 style="margin:0 0 4px 0;">
+                                <div style="font-size:12pt; margin:0 0 4px 0;">
                                     Vận đơn trong biên bản: <t t-esc="doc.name"/>
                                     (<t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>)
-                                </h3>
-                                <div>Hãng vận chuyển: <strong><t t-esc="doc.marketplace_shipping_id.name or ''"/></strong></div>
-                                <div style="margin-top:2px;">Tổng số đơn hàng: <strong><t t-esc="len(doc.order_ids)"/></strong></div>
-                                <div style="margin-top:2px;">Ngày in: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/></div>
+                                </div>
+                                <div style="font-size:12pt;">Hãng vận chuyển: <t t-esc="doc.marketplace_shipping_id.name or ''"/></div>
+                                <div style="font-size:12pt; margin-top:2px;">Tổng số đơn hàng: <t t-esc="len(doc.order_ids)"/></div>
+                                <div style="font-size:12pt; margin-top:2px;">Ngày in: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/></div>
                             </div>
                             <div class="col-4 text-center">
                                 <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
                                      style="height:45px; display:block; margin:0 auto 4px;" alt="barcode"/>
                                 <strong>Bưu tá ký nhận</strong><br/>
-                                <span style="font-size:9pt;">(Đã nhận đủ số lượng đơn)</span>
+                                <span style="font-size:12pt;">(Đã nhận đủ số lượng đơn)</span>
                             </div>
                         </div>
 
-                        <!-- 7 mã vận đơn mỗi dòng, chỉ tạo số cột bằng số đơn thực tế -->
+                        <!-- 7 mã/dòng, đọc ngang -->
                         <t t-set="orders"    t-value="list(doc.order_ids)"/>
-                        <t t-set="cols"      t-value="min(7, len(orders))"/>
-                        <t t-set="row_count" t-value="(len(orders) + cols - 1) // cols if cols else 0"/>
+                        <t t-set="cols"      t-value="7"/>
+                        <t t-set="row_count" t-value="(len(orders) + cols - 1) // cols"/>
 
-                        <table style="width:100%; border-collapse:collapse; font-size:8pt;">
+                        <table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:8pt;">
                             <thead>
                                 <tr>
-                                    <t t-foreach="range(cols)" t-as="c">
-                                        <th style="border:1px solid #000; text-align:center; padding:3px 4px; width:26px; background:#f0f0f0;">#</th>
-                                        <th style="border:1px solid #000; padding:3px 6px; background:#f0f0f0;">Mã vận đơn</th>
+                                    <t t-foreach="range(cols)" t-as="ci">
+                                        <th style="border:1px solid #000; text-align:center; padding:2px 3px; width:3%; background:#f0f0f0;">#</th>
+                                        <th style="border:1px solid #000; padding:2px 6px; width:11%; background:#f0f0f0;">Mã vận đơn</th>
                                     </t>
                                 </tr>
                             </thead>
                             <tbody>
                                 <t t-foreach="range(row_count)" t-as="row_i">
                                     <tr>
-                                        <t t-foreach="range(cols)" t-as="col_i">
-                                            <t t-set="idx" t-value="row_i * cols + col_i"/>
+                                        <t t-foreach="range(cols)" t-as="ci">
+                                            <t t-set="idx" t-value="row_i * cols + ci"/>
                                             <t t-if="idx &lt; len(orders)">
-                                                <td style="border:1px solid #000; text-align:center; padding:3px 4px; white-space:nowrap;">
+                                                <td style="border:1px solid #000; text-align:center; padding:2px 3px; white-space:nowrap;">
                                                     <t t-esc="idx + 1"/>
                                                 </td>
-                                                <td style="border:1px solid #000; padding:3px 6px; white-space:nowrap;">
+                                                <td style="border:1px solid #000; padding:2px 6px; white-space:nowrap; overflow:hidden;">
                                                     <t t-esc="orders[idx].tracking_number or orders[idx].name"/>
                                                 </td>
+                                            </t>
+                                            <t t-else="">
+                                                <td style="border:none;"></td>
+                                                <td style="border:none;"></td>
                                             </t>
                                         </t>
                                     </tr>
