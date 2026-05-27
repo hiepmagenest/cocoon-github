@@ -1,0 +1,12 @@
+{
+  "type": 1,
+  "tts_notification_id": "7642290844582446869",
+  "shop_id": "7494459530815702675",
+  "timestamp": 1779415414,
+  "data": {
+    "is_on_hold_order": false,
+    "order_id": "584131999323292682",
+    "order_status": "UNPAID",
+    "update_time": 1779359495
+  }
+}
