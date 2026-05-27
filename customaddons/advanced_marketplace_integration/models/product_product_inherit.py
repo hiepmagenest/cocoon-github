@@ -8,7 +8,7 @@ class ProductProductInherit(models.Model):
     api_log_ids = fields.One2many('marketplace.api.log', 'res_id', domain=[('res_model', '=', 'product.product')], string='API Logs')
     channel_ids = fields.Many2many('marketplace.channel', string='Marketplace Channels')
     product_product_mapping_ids = fields.One2many('marketplace.product.mapping', 'product_id', string='Marketplace Mappings')
-    # marketplace_publish_date = fields.Datetime(string='Marketplace Publish Date', default=fields.Datetime.now)
+    marketplace_publish_date = fields.Datetime(string='Marketplace Publish Date', default=fields.Datetime.now)
 
 
     @api.model_create_multi
