@@ -125,6 +125,8 @@ class CocoonBatchOrder(models.Model):
             ware_houses = self.env['stock.warehouse'].search([])
             out_type_ids = ware_houses.mapped('out_type_id')
             pickings = pickings.filtered(lambda p: p.picking_type_id in out_type_ids)
+            orders = self.order_ids
+            self._auto_validate_pick_pack(orders=orders, log_lines=[])
             if pickings:
                 picking_type = pickings[0].picking_type_id
                 batch = self.env['stock.picking.batch'].create({
@@ -133,6 +135,59 @@ class CocoonBatchOrder(models.Model):
                 })
                 self.picking_batch_id = batch.id
         self.state = 'done'
+
+    def _auto_validate_pick_pack(self, log_lines, orders=None):
+        target_orders = orders if orders is not None else self.order_ids
+        warehouses = self.env['stock.warehouse'].sudo().search([])
+        pick_type_ids = set(warehouses.mapped('pick_type_id').ids)
+        pack_type_ids = set(warehouses.mapped('pack_type_id').ids)
+
+        def _validate(pickings, label):
+            for picking in pickings:
+                try:
+                    if picking.show_check_availability:
+                        picking.action_assign()
+                    virtual_loc = self.env.ref('stock.stock_location_locations_virtual')
+                    for move in picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')):
+                        missing_qty = move.product_uom_qty - move.reserved_availability
+                        if missing_qty <= 0:
+                            continue
+                        val = {
+                            'name': 'Product Quantity Update',
+                            'product_id': move.product_id.id,
+                            'product_uom': move.product_uom.id,
+                            'product_uom_qty': missing_qty,
+                            'state': 'confirmed',
+                            'location_id': virtual_loc.id,
+                            'location_dest_id': move.location_id.id,
+                            'is_inventory': True,
+                            'picked': True,
+                            'move_line_ids': [(0, 0, {
+                                'product_id': move.product_id.id,
+                                'product_uom_id': move.product_uom.id,
+                                'quantity': missing_qty,
+                                'location_id': virtual_loc.id,
+                                'location_dest_id': move.location_id.id,
+                            })]
+                        }
+                        # noinspection PyTypeChecker
+                        self.env['stock.move'].sudo().create(val)._action_done()
+
+                    picking.action_assign()
+                    picking.button_validate()
+                    log_lines.append(f'[OK] {label} {picking.name}: validate thành công.')
+                except Exception as e:
+                    log_lines.append(f'[FAIL] {label} {picking.name}: {e}')
+
+        picks = target_orders.picking_ids.filtered(
+            lambda p: p.state not in ('done', 'cancel') and p.picking_type_id.id in pick_type_ids
+        )
+        _validate(picks, 'PICK')
+
+        packs = target_orders.picking_ids.filtered(
+            lambda p: p.state not in ('done', 'cancel') and p.picking_type_id.id in pack_type_ids
+        )
+        _validate(packs, 'PACK')
 
     @api.depends('order_ids')
     def _compute_order_count(self):
@@ -345,7 +400,8 @@ class CocoonBatchOrder(models.Model):
         order = self.env['sale.order'].search([('tracking_number', '=', barcode)], limit=1)
         if not order:
             return warn(_('Không tìm thấy đơn. Vui lòng scan lại'))
-
+        if self.state != 'draft':
+            return warn(_('Chỉ có thể scan đơn khi biên bản đang ở trạng thái Nháp.'))
         if order.state == 'cancel':
             return warn(_('Đơn đã bị hủy'))
         if self.channel_id and order.channel_id != self.channel_id:
