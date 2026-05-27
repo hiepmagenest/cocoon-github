@@ -48,7 +48,3 @@ class CocoonBatchChangeTypeWizard(models.TransientModel):
             self.batch_id.batch_type = "none"
 
         return {'type': 'ir.actions.act_window_close'}
-
-    def action_cancel(self):
-        """Cancel and close the wizard"""
-        return {'type': 'ir.actions.act_window_close'}
