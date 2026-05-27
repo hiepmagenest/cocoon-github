@@ -123,8 +123,9 @@ class CocoonReturnScanner(models.TransientModel):
         # Check if this return_package_id has already been scanned in this batch
         existing_returns = self.batch_id.cocoon_return_product_ids.filtered(lambda rp: rp.return_package_id == barcode)
         if existing_returns:
-            self.message = _('Cảnh báo: Mã gói %s đã được quét trước đó. Đang cập nhật lại...') % barcode
+            self.message = _('Cảnh báo: Mã gói %s đã được quét trước đó') % barcode
             self.message_type = 'warning'
+            return
 
         # Get return items for partial returns (TikTok uses 'return_line_items', Shopee uses 'items')
         return_data = return_orders[0] if return_orders else {}
