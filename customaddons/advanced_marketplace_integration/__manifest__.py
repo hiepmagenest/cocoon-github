@@ -29,7 +29,6 @@
         'views/cocoon_batch_order_views.xml',
         'views/cocoon_batch_order_wizard_views.xml',
         'wizard/cocoon_batch_change_type_wizard_views.xml',
-        'views/cocoon_return_scanner_views.xml',
         'views/cocoon_batch_shipping_label_views.xml',
     ],
     'images': [],

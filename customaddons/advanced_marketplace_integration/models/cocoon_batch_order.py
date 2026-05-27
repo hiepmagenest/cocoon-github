@@ -259,18 +259,6 @@ class CocoonBatchOrder(models.Model):
             'domain': [('id', 'in', self.return_picking_ids.ids)],
         }
 
-    def action_open_return_scanner(self):
-        self.ensure_one()
-        scanner = self.env['cocoon.return.scanner'].create({'batch_id': self.id})
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Quét gói hoàn hàng'),
-            'res_model': 'cocoon.return.scanner',
-            'res_id': scanner.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }
-
     def action_change_order_type_wizard(self):
         """Open wizard to confirm order type change"""
         self.ensure_one()
@@ -430,6 +418,10 @@ class CocoonBatchOrder(models.Model):
         def warn(msg):
             return {'warning': {'title': _('Không hợp lệ'), 'message': msg}}
 
+        if self.order_type == 'return':
+            return self._on_return_barcode_scanned(barcode, warn)
+
+        # Shipping order type scanning
         if not self.channel_id:
             return warn(_('Scan khi chưa nhập thông tin → Vui lòng chọn Sàn trước khi scan.'))
         if not self.marketplace_shipping_id:
@@ -454,6 +446,280 @@ class CocoonBatchOrder(models.Model):
             if order.duplicate_order != batch_pattern:
                 return warn(_('Đơn trùng không cùng với đơn trùng trong biên bản. Vui lòng kiểm tra lại.'))
         order.write({'batch_order_id': self._origin or self.id})
+
+    def _on_return_barcode_scanned(self, barcode, warn):
+        if not self.channel_id:
+            return warn(_('Batch chưa chọn sàn (channel_id). Vui lòng cập nhật trước khi quét.'))
+
+        result = self._find_sale_order_from_return_package(barcode)
+        if not result:
+            return warn(_('Không tìm thấy đơn hàng cho mã gói: %s') % barcode)
+
+        order, return_orders = result
+
+        batch_shipping = self.marketplace_shipping_id
+        order_shipping = order.marketplace_shipping_id
+        if batch_shipping and order_shipping and batch_shipping != order_shipping:
+            return warn(_(
+                'Đơn %s thuộc đơn vị vận chuyển "%s", không khớp với batch ("%s"). Vui lòng kiểm tra lại.'
+            ) % (order.name, order_shipping.name, batch_shipping.name))
+
+        done_pickings = order.picking_ids.filtered(
+            lambda p: p.state == 'done' and p.picking_type_code == 'outgoing'
+        )
+        if not done_pickings:
+            return warn(_('Đơn %s không có phiếu giao hàng đã hoàn thành') % order.name)
+
+        other_batch_returns = self.env['cocoon.return.product'].sudo().search([
+            ('batch_id', '!=', self.id),
+            ('return_package_id', '=', barcode),
+        ])
+        if other_batch_returns:
+            other_batch = other_batch_returns[0].batch_id
+            return warn(_('Mã gói %s đã được quét trong batch khác "%s". Vui lòng kiểm tra lại.') % (
+                barcode, other_batch.name))
+
+        existing_returns = self.cocoon_return_product_ids.filtered(lambda rp: rp.return_package_id == barcode)
+        if existing_returns:
+            return warn(_('Mã gói %s đã được quét trước đó trong batch này.') % barcode)
+
+        return_data = return_orders[0] if return_orders else {}
+        return_items = return_data.get('return_line_items') or return_data.get('items', [])
+        platform = self.channel_id.platform
+        self._create_return_product_lines(order, return_items, platform, barcode)
+        order.write({'batch_order_id': self._origin or self.id})
+
+    def _find_sale_order_from_return_package(self, return_package_id):
+        platform = self.channel_id.platform
+        if not platform:
+            _logger.warning('cocoon.batch.order: batch %s has no channel_id set', self.name)
+            return False
+
+        model_name = _PLATFORM_CONNECTOR_MODEL.get(platform)
+        if not model_name or model_name not in self.env:
+            _logger.warning('cocoon.batch.order: no connector model for platform %s', platform)
+            return False
+
+        connector = self.env[model_name].sudo().search([('state', '=', 'connected')], limit=1)
+        if not connector or not hasattr(connector, 'get_return_order'):
+            return False
+
+        result = connector.get_return_order(return_package_id)
+        if not result:
+            return False
+
+        return_orders = result.get('return_orders', [])
+        if not return_orders:
+            return False
+
+        order_id = return_orders[0].get('order_id')
+        if not order_id:
+            return False
+
+        sale_order = self.env['sale.order'].sudo().search([('name', '=', order_id)], limit=1)
+        if not sale_order:
+            return False
+
+        return (sale_order, return_orders)
+
+    def _resolve_return_products(self, return_items, sale_order, platform):
+        products = {}
+        if not return_items or not sale_order:
+            return products
+
+        for return_item in return_items:
+            product = None
+            quantity = 1
+
+            if platform == 'tiktok':
+                sku_id = return_item.get('sku_id')
+                order_line_item_id = return_item.get('order_line_item_id')
+                if sku_id:
+                    product = self.env['product.product'].sudo().search([
+                        ('tiktok_sku_id', '=', sku_id)
+                    ], limit=1)
+                if not product and order_line_item_id:
+                    order_line = sale_order.order_line.filtered(
+                        lambda l: l.tiktok_line_item_id == order_line_item_id
+                    )
+                    if order_line:
+                        product = order_line[0].product_id
+
+            elif platform == 'shopee':
+                model_id = str(return_item.get('model_id', ''))
+                item_id = str(return_item.get('item_id', ''))
+                item_sku = return_item.get('item_sku')
+                variation_sku = return_item.get('variation_sku')
+                quantity = return_item.get('amount', 1)
+                if model_id:
+                    product = self.env['product.product'].sudo().search([
+                        ('shopee_item_model_id', '=', model_id)
+                    ], limit=1)
+                if not product and item_id:
+                    product = self.env['product.product'].sudo().search([
+                        ('shopee_item_id', '=', item_id)
+                    ], limit=1)
+                if not product and (variation_sku or item_sku):
+                    sku = variation_sku or item_sku
+                    product = self.env['product.product'].sudo().search([
+                        ('barcode', '=', sku)
+                    ], limit=1)
+
+            if product:
+                products[product.id] = products.get(product.id, 0) + quantity
+
+        return products
+
+    def _create_return_product_lines(self, sale_order, return_items, platform, return_package_id):
+        self.env['cocoon.return.product'].sudo().search([
+            ('batch_id', '=', self.id),
+            ('order_id', '=', sale_order.id),
+            ('return_package_id', '=', return_package_id),
+        ]).unlink()
+
+        products = self._resolve_return_products(return_items, sale_order, platform)
+
+        data = []
+        if products:
+            for product_id, qty in products.items():
+                data.append((0, 0, {
+                    'order_id': sale_order.id,
+                    'return_package_id': return_package_id,
+                    'product_id': product_id,
+                    'quantity': qty,
+                }))
+        else:
+            for ol in sale_order.order_line.filtered(lambda l: l.product_id):
+                data.append((0, 0, {
+                    'order_id': sale_order.id,
+                    'return_package_id': return_package_id,
+                    'product_id': ol.product_id.id,
+                    'quantity': int(ol.product_uom_qty),
+                }))
+
+        if data:
+            self.cocoon_return_product_ids = data
+
+    def _create_return_pickings(self, pickings, return_items=None, sale_order=None, platform=None):
+        new_pickings = self.env['stock.picking']
+
+        products_to_return = {}
+        if return_items and sale_order:
+            for return_item in return_items:
+                product = None
+                quantity = 1
+
+                if platform == 'tiktok':
+                    sku_id = return_item.get('sku_id')
+                    order_line_item_id = return_item.get('order_line_item_id')
+
+                    if sku_id:
+                        product = self.env['product.product'].sudo().search([
+                            ('tiktok_sku_id', '=', sku_id)
+                        ], limit=1)
+
+                    if not product and order_line_item_id:
+                        order_line = sale_order.order_line.filtered(
+                            lambda l: l.tiktok_line_item_id == order_line_item_id
+                        )
+                        if order_line:
+                            product = order_line[0].product_id
+
+                    quantity = 1
+
+                elif platform == 'shopee':
+                    model_id = str(return_item.get('model_id', ''))
+                    item_id = str(return_item.get('item_id', ''))
+                    item_sku = return_item.get('item_sku')
+                    variation_sku = return_item.get('variation_sku')
+                    quantity = return_item.get('amount', 1)
+
+                    if model_id:
+                        product = self.env['product.product'].sudo().search([
+                            ('shopee_item_model_id', '=', model_id)
+                        ], limit=1)
+
+                    if not product and item_id:
+                        product = self.env['product.product'].sudo().search([
+                            ('shopee_item_id', '=', item_id)
+                        ], limit=1)
+
+                    if not product and (variation_sku or item_sku):
+                        sku = variation_sku or item_sku
+                        product = self.env['product.product'].sudo().search([
+                            ('barcode', '=', sku)
+                        ], limit=1)
+
+                if product:
+                    products_to_return[product.id] = products_to_return.get(product.id, 0) + quantity
+
+        existing_return = self.env['stock.picking']
+        for picking in pickings:
+            existing_returns = picking.return_ids.filtered(lambda r: r.state in ('draft', 'assigned', 'confirmed'))
+            if existing_returns:
+                existing_return = existing_returns[0]
+                break
+
+        if existing_return:
+            new_pickings |= existing_return
+            moves_to_add = []
+
+            if products_to_return:
+                existing_product_ids = existing_return.move_ids.mapped('product_id.id')
+
+                for picking in pickings:
+                    for move in picking.move_ids:
+                        product_id = move.product_id.id
+                        if product_id in products_to_return and product_id not in existing_product_ids:
+                            qty_to_return = min(products_to_return[product_id], move.quantity)
+                            if qty_to_return > 0:
+                                moves_to_add.append({
+                                    'product_id': move.product_id.id,
+                                    'product_uom_qty': qty_to_return,
+                                    'product_uom': move.product_uom.id,
+                                    'picking_id': existing_return.id,
+                                    'location_id': existing_return.location_id.id,
+                                    'location_dest_id': existing_return.location_dest_id.id,
+                                    'origin_returned_move_id': move.id,
+                                    'to_refund': True,
+                                })
+                                products_to_return[product_id] -= qty_to_return
+
+            if moves_to_add:
+                self.env['stock.move'].sudo().create(moves_to_add)
+        else:
+            for picking in pickings:
+                product_return_moves = []
+                if products_to_return:
+                    for move in picking.move_ids:
+                        if move.product_id.id in products_to_return:
+                            qty_to_return = min(products_to_return[move.product_id.id], move.quantity)
+                            if qty_to_return > 0:
+                                product_return_moves.append((0, 0, {
+                                    'product_id': move.product_id.id,
+                                    'quantity': qty_to_return,
+                                    'move_id': move.id,
+                                }))
+                                products_to_return[move.product_id.id] -= qty_to_return
+                else:
+                    product_return_moves = [(0, 0, {
+                        'product_id': move.product_id.id,
+                        'quantity': move.quantity,
+                        'move_id': move.id,
+                    }) for move in picking.move_ids]
+
+                if not product_return_moves:
+                    continue
+
+                return_wizard = self.env['stock.return.picking'].sudo().create({
+                    'picking_id': picking.id,
+                    'product_return_moves': product_return_moves,
+                })
+                new_picking = return_wizard._create_return()
+                if new_picking:
+                    new_pickings |= new_picking
+
+        return new_pickings
 
 class CocoonReturnProduct(models.Model):
     _name = 'cocoon.return.product'
