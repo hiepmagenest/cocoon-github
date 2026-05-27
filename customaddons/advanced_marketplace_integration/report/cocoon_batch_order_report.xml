@@ -29,33 +29,29 @@
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
                 <t t-call="web.external_layout">
-                    <div class="page">
+                    <div class="page" t-att-style="'' if doc_first else 'page-break-before: always; margin-top: 30px;'">
 
                         <t t-set="order_type_map" t-value="{'shipping': 'Giao hàng', 'return': 'Hoàn hàng', 'cancel': 'Hủy hàng'}"/>
                         <t t-set="batch_type_map"  t-value="{'same': 'Đơn trùng', 'mixed': 'Đơn mixed', 'none': 'Không có'}"/>
-                        <table style="width:100%; margin-bottom:10px;" cellspacing="0" cellpadding="2">
-                            <tr>
-                                <!-- Cột trái: thời gian + thông tin -->
-                                <td style="width:50%; vertical-align:top;">
-                                    <div style="font-size:10pt; margin-bottom:4px;">
-                                        <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%H:%M %d/%m/%y')"/>
-                                    </div>
-                                    <div>Mã số biên bản: <strong><t t-esc="doc.name"/></strong></div>
-                                    <div>Loại biên bản:
-                                        <t t-esc="order_type_map.get(doc.order_type, doc.order_type)"/>
-                                        (<t t-esc="batch_type_map.get(doc.batch_type, doc.batch_type)"/>)
-                                    </div>
-                                    <div>Sàn: <t t-esc="doc.channel_id.name or ''"/></div>
-                                    <div>Đơn vị vận chuyển: <t t-esc="doc.marketplace_shipping_id.name or ''"/></div>
-                                    <div>Người tạo: <t t-esc="doc.create_uid.name or ''"/></div>
-                                </td>
-                                <!-- Cột phải: barcode -->
-                                <td style="width:50%; vertical-align:top; text-align:right;">
-                                    <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
-                                         style="height:55px;" alt="barcode"/>
-                                </td>
-                            </tr>
-                        </table>
+                        <div class="row align-items-center" style="margin-bottom:10px;">
+                            <div class="col-8">
+                                <div style="font-size:10pt; margin-bottom:4px;">
+                                    <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%H:%M %d/%m/%y')"/>
+                                </div>
+                                <div>Mã số biên bản: <strong><t t-esc="doc.name"/></strong></div>
+                                <div>Loại biên bản:
+                                    <t t-esc="order_type_map.get(doc.order_type, doc.order_type)"/>
+                                    (<t t-esc="batch_type_map.get(doc.batch_type, doc.batch_type)"/>)
+                                </div>
+                                <div>Sàn: <t t-esc="doc.channel_id.name or ''"/></div>
+                                <div>Đơn vị vận chuyển: <t t-esc="doc.marketplace_shipping_id.name or ''"/></div>
+                                <div>Người tạo: <t t-esc="doc.create_uid.name or ''"/></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
+                                     style="height:55px;" alt="barcode"/>
+                            </div>
+                        </div>
 
                         <!-- Bảng sản phẩm -->
                         <table class="table table-bordered table-sm" style="font-size:9pt;">
@@ -108,75 +104,59 @@
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
                 <t t-call="web.external_layout">
-                    <div class="page">
+                    <div class="page" t-att-style="'' if doc_first else 'page-break-before: always; margin-top: 30px;'">
 
                         <!-- Header -->
-                        <table style="width:100%; margin-bottom:8px;" cellspacing="0" cellpadding="2">
-                            <tr>
-                                <!-- Cột trái: thông tin batch -->
-                                <td style="width:50%; vertical-align:top;">
-                                    <h3 style="margin:0 0 4px 0;">
-                                        Vận đơn trong biên bản: <t t-esc="doc.name"/>
-                                        (<t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>)
-                                    </h3>
-                                    <div>Hãng vận chuyển: <strong><t t-esc="doc.marketplace_shipping_id.name or ''"/></strong></div>
-                                    <div style="margin-top:2px;">Tổng số đơn hàng: <strong><t t-esc="len(doc.order_ids)"/></strong></div>
-                                    <div style="margin-top:2px;">Ngày in: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/></div>
-                                </td>
-                                <!-- Cột phải: barcode + ký nhận -->
-                                <td style="width:50%; vertical-align:top; text-align:right;">
-                                    <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
-                                         style="height:45px; display:block; margin-left:auto; margin-bottom:4px;" alt="barcode"/>
-                                    <strong>Bưu tá ký nhận</strong><br/>
-                                    <span style="font-size:9pt;">(Đã nhận đủ số lượng đơn)</span>
-                                </td>
-                            </tr>
-                        </table>
+                        <div class="row align-items-center" style="margin-bottom:8px;">
+                            <div class="col-8">
+                                <h3 style="margin:0 0 4px 0;">
+                                    Vận đơn trong biên bản: <t t-esc="doc.name"/>
+                                    (<t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>)
+                                </h3>
+                                <div>Hãng vận chuyển: <strong><t t-esc="doc.marketplace_shipping_id.name or ''"/></strong></div>
+                                <div style="margin-top:2px;">Tổng số đơn hàng: <strong><t t-esc="len(doc.order_ids)"/></strong></div>
+                                <div style="margin-top:2px;">Ngày in: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M:%S')"/></div>
+                            </div>
+                            <div class="col-4 text-center">
+                                <img t-att-src="'/report/barcode/Code128/' + (doc.picking_batch_name or doc.name)"
+                                     style="height:45px; display:block; margin:0 auto 4px;" alt="barcode"/>
+                                <strong>Bưu tá ký nhận</strong><br/>
+                                <span style="font-size:9pt;">(Đã nhận đủ số lượng đơn)</span>
+                            </div>
+                        </div>
 
-                        <!-- Multi-column table: 7 cols × 40 rows per page -->
-                        <t t-set="orders"      t-value="list(doc.order_ids)"/>
-                        <t t-set="chunk_size"  t-value="40"/>
-                        <t t-set="cols_per_pg" t-value="7"/>
-                        <t t-set="chunks"      t-value="[orders[i:i+chunk_size] for i in range(0, len(orders), chunk_size)]"/>
-                        <t t-set="page_groups" t-value="[chunks[i:i+cols_per_pg] for i in range(0, len(chunks), cols_per_pg)]"/>
+                        <!-- 7 mã vận đơn mỗi dòng, chỉ tạo số cột bằng số đơn thực tế -->
+                        <t t-set="orders"    t-value="list(doc.order_ids)"/>
+                        <t t-set="cols"      t-value="min(7, len(orders))"/>
+                        <t t-set="row_count" t-value="(len(orders) + cols - 1) // cols if cols else 0"/>
 
-                        <t t-foreach="page_groups" t-as="pg">
-                            <t t-set="row_count" t-value="max(len(col) for col in pg)"/>
-                            <table style="width:100%; border-collapse:collapse; font-size:8pt;">
-                                <thead>
+                        <table style="width:100%; border-collapse:collapse; font-size:8pt;">
+                            <thead>
+                                <tr>
+                                    <t t-foreach="range(cols)" t-as="c">
+                                        <th style="border:1px solid #000; text-align:center; padding:3px 4px; width:26px; background:#f0f0f0;">#</th>
+                                        <th style="border:1px solid #000; padding:3px 6px; background:#f0f0f0;">Mã vận đơn</th>
+                                    </t>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="range(row_count)" t-as="row_i">
                                     <tr>
-                                        <t t-foreach="pg" t-as="col">
-                                            <th style="border:1px solid #000; text-align:center; padding:2px 4px; width:24px;">#</th>
-                                            <th style="border:1px solid #000; padding:2px 4px;">Mã vận đơn</th>
+                                        <t t-foreach="range(cols)" t-as="col_i">
+                                            <t t-set="idx" t-value="row_i * cols + col_i"/>
+                                            <t t-if="idx &lt; len(orders)">
+                                                <td style="border:1px solid #000; text-align:center; padding:3px 4px; white-space:nowrap;">
+                                                    <t t-esc="idx + 1"/>
+                                                </td>
+                                                <td style="border:1px solid #000; padding:3px 6px; white-space:nowrap;">
+                                                    <t t-esc="orders[idx].tracking_number or orders[idx].name"/>
+                                                </td>
+                                            </t>
                                         </t>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    <t t-foreach="range(row_count)" t-as="row_i">
-                                        <tr>
-                                            <t t-foreach="pg" t-as="col">
-                                                <t t-set="global_num" t-value="(pg_index * cols_per_pg + col_index) * chunk_size + row_i + 1"/>
-                                                <t t-if="row_i &lt; len(col)">
-                                                    <td style="border:1px solid #000; text-align:center; padding:1px 3px; white-space:nowrap;">
-                                                        <t t-esc="global_num"/>
-                                                    </td>
-                                                    <td style="border:1px solid #000; padding:1px 4px; white-space:nowrap;">
-                                                        <t t-esc="col[row_i].tracking_number or col[row_i].name"/>
-                                                    </td>
-                                                </t>
-                                                <t t-else="">
-                                                    <td style="border:1px solid #000; padding:1px 3px;"></td>
-                                                    <td style="border:1px solid #000; padding:1px 4px;"></td>
-                                                </t>
-                                            </t>
-                                        </tr>
-                                    </t>
-                                </tbody>
-                            </table>
-                            <t t-if="not pg_last">
-                                <div style="page-break-after: always;"/>
-                            </t>
-                        </t>
+                                </t>
+                            </tbody>
+                        </table>
 
                     </div>
                 </t>

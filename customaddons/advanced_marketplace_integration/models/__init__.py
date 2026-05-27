@@ -12,5 +12,4 @@ from . import cocoon_batch_order
 from . import cocoon_return_scanner
 from . import marketplace_shipping
 from . import cocoon_batch_shipping_label
-from . import cocoon_batch_order_scanner_py
 from . import cocoon_batch_order_line

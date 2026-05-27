@@ -58,16 +58,16 @@
                                 <span class="o_stat_text">Quét hoàn</span>
                             </div>
                         </button>
-                        <button name="action_open_scanner" type="object"
-                                class="oe_stat_button" icon="fa-barcode"
-                                invisible="order_type != 'shipping'">
-                            <div class="o_stat_info">
-                                <span class="o_stat_value">
-                                    <field name="scanned_count"/>/<field name="order_count"/>
-                                </span>
-                                <span class="o_stat_text">Quét mã</span>
-                            </div>
-                        </button>
+<!--                        <button name="action_open_scanner" type="object"-->
+<!--                                class="oe_stat_button" icon="fa-barcode"-->
+<!--                                invisible="order_type != 'shipping'">-->
+<!--                            <div class="o_stat_info">-->
+<!--                                <span class="o_stat_value">-->
+<!--                                    <field name="scanned_count"/>/<field name="order_count"/>-->
+<!--                                </span>-->
+<!--                                <span class="o_stat_text">Quét mã</span>-->
+<!--                            </div>-->
+<!--                        </button>-->
                     </div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>

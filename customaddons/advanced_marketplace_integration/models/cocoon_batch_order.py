@@ -122,8 +122,13 @@ class CocoonBatchOrder(models.Model):
             pickings = self.order_ids.picking_ids.filtered(
                 lambda p: p.state not in ('done', 'cancel')
             )
+            ware_houses = self.env['stock.warehouse'].search([])
+            out_type_ids = ware_houses.mapped('out_type_id')
+            pickings = pickings.filtered(lambda p: p.picking_type_id in out_type_ids)
             if pickings:
+                picking_type = pickings[0].picking_type_id
                 batch = self.env['stock.picking.batch'].create({
+                    'picking_type_id': picking_type.id,
                     'picking_ids': [(6, 0, pickings.ids)],
                 })
                 self.picking_batch_id = batch.id
@@ -171,23 +176,6 @@ class CocoonBatchOrder(models.Model):
         for rec in self:
             rec.scanned_count = sum(1 for o in rec.order_ids if o.is_scanner)
 
-    def action_open_scanner(self):
-        self.ensure_one()
-        scanner = self.env['cocoon.batch.order.scanner'].search(
-            [('batch_shipping_id', '=', self.id)], limit=1
-        )
-        if not scanner:
-            scanner = self.env['cocoon.batch.order.scanner'].create({
-                'batch_shipping_id': self.id,
-            })
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Quét mã đơn hàng'),
-            'res_model': 'cocoon.batch.order.scanner',
-            'res_id': scanner.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }
 
     @api.depends('return_picking_ids')
     def _compute_return_picking_count(self):
