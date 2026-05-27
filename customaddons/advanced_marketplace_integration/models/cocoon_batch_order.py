@@ -110,8 +110,12 @@ class CocoonBatchOrder(models.Model):
 
     def action_print_goods_document(self):
         self.ensure_one()
-        self._process_on_print()
-        return self.env.ref('advanced_marketplace_integration.action_report_cocoon_batch_goods').report_action(self)
+        if self.order_type == 'shipping':
+            self._process_on_print()
+            return self.env.ref('advanced_marketplace_integration.action_report_cocoon_batch_goods').report_action(self)
+        elif self.order_type == 'return':
+            self.state = 'done'
+            return self.env.ref('advanced_marketplace_integration.action_report_cocoon_batch_return').report_action(self)
 
     def action_print_tracking_list(self):
         self.ensure_one()
