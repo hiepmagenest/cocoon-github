@@ -107,11 +107,21 @@ class CocoonReturnScanner(models.TransientModel):
             self.sale_order_id = order.id
             return
 
-        # Check if this return_package_id has already been scanned in this batch
-        existing_returns = self.env['cocoon.return.product'].sudo().search([
-            ('batch_id', '=', self.batch_id.id),
+        # Check if this return_package_id has been scanned in another batch
+        other_batch_returns = self.env['cocoon.return.product'].sudo().search([
+            ('batch_id', '!=', self.batch_id.id),
             ('return_package_id', '=', barcode),
         ])
+        if other_batch_returns:
+            other_batch = other_batch_returns[0].batch_id
+            self.message = _('Cảnh báo: Mã gói %s đã được quét trong batch khác "%s". Vui lòng kiểm tra lại.') % (
+                barcode, other_batch.name)
+            self.message_type = 'warning'
+            self.sale_order_id = order.id
+            return
+
+        # Check if this return_package_id has already been scanned in this batch
+        existing_returns = self.batch_id.cocoon_return_product_ids.filtered(lambda rp: rp.return_package_id == barcode)
         if existing_returns:
             self.message = _('Cảnh báo: Mã gói %s đã được quét trước đó. Đang cập nhật lại...') % barcode
             self.message_type = 'warning'
