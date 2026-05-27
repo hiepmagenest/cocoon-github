@@ -12,3 +12,6 @@ from . import cocoon_batch_order
 from . import marketplace_shipping
 from . import cocoon_batch_shipping_label
 from . import cocoon_batch_order_line
+from . import cocoon_basket
+from . import stock_picking_batch_inherit
+from . import stock_picking_type_inherit

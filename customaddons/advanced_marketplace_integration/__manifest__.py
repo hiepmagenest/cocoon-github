@@ -6,7 +6,7 @@
     'license': 'LGPL-3',
     'category': 'Integration',
     'version': '19.0.1.0.0',
-    'depends': ['sale', 'stock', 'mail', 'stock_picking_batch', 'barcodes'],
+    'depends': ['sale', 'stock', 'mail', 'stock_picking_batch', 'barcodes', 'stock_barcode_picking_batch'],
     'data': [
         'security/ir.model.access.csv',
         'data/marketplace_channel_data.xml',
@@ -31,7 +31,15 @@
         'views/cocoon_batch_order_wizard_views.xml',
         'wizard/cocoon_batch_change_type_wizard_views.xml',
         'views/cocoon_batch_shipping_label_views.xml',
+        'views/cocoon_basket_views.xml',
+        'views/stock_picking_batch_views.xml',
+        'views/stock_picking_type_views.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'advanced_marketplace_integration/static/src/models/barcode_picking_batch_model_patch.js',
+        ],
+    },
     'images': [],
     'application': False,
     'installable': True,
