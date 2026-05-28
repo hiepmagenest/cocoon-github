@@ -179,17 +179,17 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="cocoon_batch_orders_root"
-              name="Biên bản Cocoon"
-              parent="sale.sale_menu_root"
-              action="cocoon_batch_order_action"
-              sequence="25"/>
+<!--    <menuitem id="cocoon_batch_orders_root"-->
+<!--              name="Biên bản Cocoon"-->
+<!--              parent="sale.sale_menu_root"-->
+<!--              action="cocoon_batch_order_action"-->
+<!--              sequence="25"/>-->
 
     <!-- Menu under Sales app -->
     <menuitem id="sale_menu_batch_orders"
               name="Biên bản bàn giao"
-              parent="cocoon_batch_orders_root"
+              parent="sale.sale_menu_root"
               action="cocoon_batch_order_action"
-              sequence="2"/>
+              sequence="25"/>
 
 </odoo>

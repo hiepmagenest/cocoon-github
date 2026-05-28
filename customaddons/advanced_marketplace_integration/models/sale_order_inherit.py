@@ -174,6 +174,7 @@ class SaleOrderInherit(models.Model):
                 'Các đơn hàng sau đã bị hủy:\n%s'
             ) % ', '.join(cancelled.mapped('name')))
 
+        self.env['cocoon.batch.shipping.label']._confirm_orders_via_api(orders=self)
         self.filtered(lambda o: o.state == 'draft').action_confirm()
 
         pickings = self.mapped('picking_ids').filtered(

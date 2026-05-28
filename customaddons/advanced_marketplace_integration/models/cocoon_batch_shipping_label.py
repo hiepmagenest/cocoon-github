@@ -153,7 +153,7 @@ class CocoonBatchShippingLabel(models.Model):
             return None
         return self.env[model_name].sudo().search([('state', '=', 'connected')], limit=1)
 
-    def _confirm_orders_via_api(self, log_lines, orders=None):
+    def _confirm_orders_via_api(self, log_lines=[], orders=None):
         target_orders = orders if orders is not None else self.order_ids
         _BATCH_PLATFORMS = {'shopee', 'tiktok'}
         platform = self.channel_id.platform

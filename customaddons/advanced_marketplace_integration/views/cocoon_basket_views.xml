@@ -71,6 +71,6 @@
               name="Giỏ hàng"
               parent="sale.menu_sale_config"
               action="cocoon_basket_action"
-              sequence="50"/>
+              sequence="10"/>
 
 </odoo>
