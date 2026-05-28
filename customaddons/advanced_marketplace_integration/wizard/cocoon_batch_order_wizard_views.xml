@@ -10,7 +10,7 @@
                         <h2>In đơn trùng</h2>
                     </div>
                     <group>
-                        <field name="coordinator_id" string="Assign Picker"/>
+<!--                        <field name="coordinator_id" string="Assign Picker"/>-->
                         <field name="order_count" string="Số đơn đã chọn" readonly="1"/>
                     </group>
                 </sheet>

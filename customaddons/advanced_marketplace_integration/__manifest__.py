@@ -30,14 +30,19 @@
         'views/cocoon_batch_order_views.xml',
         'views/cocoon_batch_order_wizard_views.xml',
         'wizard/cocoon_batch_change_type_wizard_views.xml',
+        'views/cocoon_return_scanner_views.xml',
         'views/cocoon_batch_shipping_label_views.xml',
         'views/cocoon_basket_views.xml',
         'views/stock_picking_batch_views.xml',
         'views/stock_picking_type_views.xml',
+        'wizard/cocoon_batch_order_wizard_views.xml'
     ],
     'assets': {
         'web.assets_backend': [
             'advanced_marketplace_integration/static/src/models/barcode_picking_batch_model_patch.js',
+            'advanced_marketplace_integration/static/src/main_menu_patch.js',
+            'advanced_marketplace_integration/static/src/components/batch_main_patch.js',
+            'advanced_marketplace_integration/static/src/components/batch_main_patch.xml',
         ],
     },
     'images': [],
