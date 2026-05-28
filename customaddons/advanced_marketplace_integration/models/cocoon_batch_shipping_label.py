@@ -22,10 +22,10 @@ _PLATFORM_CONNECTOR_MODEL = {
 }
 
 
-class CocoonBatchOrder(models.Model):
+class CocoonBatchShippingLabel(models.Model):
     _name = 'cocoon.batch.shipping.label'
-    _description = 'Cocoon Batch Order'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _description = 'Cocoon Batch Shipping Label'
+    _inherit = ['mail.thread', 'mail.activity.mixin','barcodes.barcode_events_mixin']
     _order = 'create_date desc'
 
     name = fields.Char(
@@ -71,7 +71,6 @@ class CocoonBatchOrder(models.Model):
         string='Đơn lỗi nhãn',
         readonly=True,
     )
-
     @api.depends('order_ids')
     def _compute_order_count(self):
         for rec in self:
@@ -154,7 +153,7 @@ class CocoonBatchOrder(models.Model):
             return None
         return self.env[model_name].sudo().search([('state', '=', 'connected')], limit=1)
 
-    def _confirm_orders_via_api(self, log_lines, orders=None):
+    def _confirm_orders_via_api(self, log_lines=[], orders=None):
         target_orders = orders if orders is not None else self.order_ids
         _BATCH_PLATFORMS = {'shopee', 'tiktok'}
         platform = self.channel_id.platform

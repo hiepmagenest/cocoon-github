@@ -32,10 +32,11 @@ class CocoonBatchOrderWizard(models.TransientModel):
     def action_open_wizard_for_orders(self, orders):
         if not orders:
             raise UserError(_('Vui lòng chọn ít nhất một đơn hàng.'))
+        if len(orders) > 600:
+            raise UserError(_('Vui lòng gom tối đa 600 đơn hàng.'))
         self._validate_orders(orders)
         wizard = self.create({
             'order_ids': [(6, 0, orders.ids)],
-            'coordinator_id': self.env.uid,
             'order_type': 'shipping'
         })
         return {
@@ -87,7 +88,6 @@ class CocoonBatchOrderWizard(models.TransientModel):
             raise UserError(_('Không có đơn hàng nào được chọn.'))
         batch = self.env['cocoon.batch.shipping.label'].create({
             'order_ids': [(6, 0, self.order_ids.ids)],
-            'coordinator_id': self.coordinator_id.id,
             'channel_id': self.order_ids[0].channel_id.id if self.order_ids[0].channel_id else False,
             'marketplace_shipping_id': self.order_ids[0].marketplace_shipping_id.id if self.order_ids[
                 0].marketplace_shipping_id else False

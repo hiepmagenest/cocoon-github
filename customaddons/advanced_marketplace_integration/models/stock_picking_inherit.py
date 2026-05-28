@@ -1,4 +1,4 @@
-from odoo import models, fields
+from odoo import models, fields, api
 
 
 class StockPickingInherit(models.Model):
@@ -12,6 +12,10 @@ class StockPickingInherit(models.Model):
         string='Number of Labels',
         help='Number of labels to print for this transfer',
     )
+
+    @api.model
+    def _get_fields_stock_barcode(self):
+        return super()._get_fields_stock_barcode() + ['sale_id']
 
     @staticmethod
     def _awb_notification(message, notif_type='danger', title=None, sticky=False):

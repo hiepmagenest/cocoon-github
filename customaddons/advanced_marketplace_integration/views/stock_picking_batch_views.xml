@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="stock_picking_batch_form_inherit_basket" model="ir.ui.view">
+        <field name="name">stock.picking.batch.form.inherit.basket</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="inherit_id" ref="stock_picking_batch.stock_picking_batch_form"/>
+        <field name="arch" type="xml">
+            <!-- Hiển thị giỏ hàng đang gán -->
+            <div class="oe_button_box" position="inside">
+                <button name="%(cocoon_basket_action)d"
+                        type="action"
+                        class="oe_stat_button"
+                        icon="fa-shopping-basket"
+                        invisible="not basket_id">
+                    <field name="basket_id" widget="statinfo" string="Giỏ hàng"/>
+                </button>
+            </div>
+        </field>
+    </record>
+
+</odoo>

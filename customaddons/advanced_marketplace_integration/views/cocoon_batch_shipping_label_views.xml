@@ -111,16 +111,16 @@
 
     <!-- Action -->
     <record id="cocoon_batch_shipping_label_action" model="ir.actions.act_window">
-        <field name="name">Bản in nhãn đơn trùng</field>
+        <field name="name">Nhãn đơn trùng</field>
         <field name="res_model">cocoon.batch.shipping.label</field>
         <field name="view_mode">list,form</field>
     </record>
 
     <!-- Menu under Sales app -->
     <menuitem id="cocoon_menu_batch_shipping_labels"
-              name="Bản in nhãn đơn trùng"
-              parent="cocoon_batch_orders_root"
+              name="Nhãn đơn trùng"
+              parent="sale.sale_menu_root"
               action="cocoon_batch_shipping_label_action"
-              sequence="1"/>
+              sequence="26"/>
 
 </odoo>

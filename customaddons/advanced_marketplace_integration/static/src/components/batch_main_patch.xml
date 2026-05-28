@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="stock_barcode.MainComponent" t-inherit-mode="extension" t-translation="off">
+
+        <!-- Thay header location bằng header picking khi ở batch mode -->
+        <xpath expr="//div[hasclass('o_barcode_location_line')]" position="replace">
+            <t t-if="group.picking">
+                <div class="o_barcode_location_line p-1 px-3 border d-flex align-items-center"
+                     t-att-class="env.model._isPickingValidated(group.picking.id) ? 'text-bg-success' : 'text-bg-400'">
+                    <i class="fa fa-truck me-2"/>
+                    <span class="fw-bold flex-grow-1" t-esc="group.picking.name"/>
+                    <span t-if="env.model._isPickingValidated(group.picking.id)"
+                          class="badge text-bg-light ms-2">✓ Xác nhận</span>
+                </div>
+            </t>
+            <t t-else="">
+                <div t-if="env.model.displaySourceLocation"
+                     class="o_barcode_location_line p-1 px-3 border d-flex align-items-center"
+                     t-att-class="currentLocation ? 'text-bg-400' : 'text-muted bg-secondary'"
+                     t-att-data-location-id="group.location.id"
+                     t-att-data-location="group.location.display_name">
+                    <i class="fa fa-map-marker me-2"/>
+                    <span class="o_location_name" t-out="group.location.display_name"/>
+                </div>
+            </t>
+        </xpath>
+
+        <!-- Section "Đã hoàn thành" với nút in lại nhãn ở cuối danh sách -->
+        <xpath expr="//div[hasclass('o_barcode_lines')]" position="inside">
+            <t t-if="env.model.validatedPickings and env.model.validatedPickings.length">
+                <div class="o_done_pickings_section border-top mt-1">
+                    <div class="p-2 px-3 d-flex align-items-center"
+                         style="background-color: #d1e7dd; color: #0a3622;">
+                        <i class="fa fa-check-circle me-2"/>
+                        <span class="fw-bold">Đã hoàn thành</span>
+                    </div>
+                    <t t-foreach="env.model.validatedPickings" t-as="picking" t-key="picking.id">
+                        <div class="d-flex align-items-center p-2 border-bottom bg-white">
+                            <i class="fa fa-truck me-2 text-muted"/>
+                            <span class="flex-grow-1 fw-semibold" t-esc="picking.name"/>
+                            <button class="btn btn-sm btn-outline-primary ms-2"
+                                    t-on-click="() => this.reprintShippingLabel(picking.saleId)">
+                                <i class="fa fa-print me-1"/>In lại nhãn
+                            </button>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </xpath>
+
+    </t>
+</templates>

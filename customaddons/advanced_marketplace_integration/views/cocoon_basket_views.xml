@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="cocoon_basket_form_view" model="ir.ui.view">
+        <field name="name">cocoon.basket.form</field>
+        <field name="model">cocoon.basket</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_reset"
+                            type="object"
+                            string="Giải phóng giỏ"
+                            class="btn-warning"
+                            invisible="state == 'available'"
+                            confirm="Giải phóng giỏ sẽ xóa toàn bộ sản phẩm đã pick. Tiếp tục?"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="available,in_pick,in_pack"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="barcode"/>
+                            <field name="pick_batch_id" readonly="1"/>
+                            <field name="pack_batch_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Sản phẩm trong giỏ" name="lines">
+                            <field name="basket_line_ids" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="qty_done" string="SL đã pick"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="cocoon_basket_list_view" model="ir.ui.view">
+        <field name="name">cocoon.basket.list</field>
+        <field name="model">cocoon.basket</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'available'"
+                  decoration-warning="state == 'in_pick'"
+                  decoration-info="state == 'in_pack'">
+                <field name="name"/>
+                <field name="barcode"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'available'"
+                       decoration-warning="state == 'in_pick'"
+                       decoration-info="state == 'in_pack'"/>
+                <field name="pick_batch_id"/>
+                <field name="pack_batch_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cocoon_basket_action" model="ir.actions.act_window">
+        <field name="name">Giỏ hàng</field>
+        <field name="res_model">cocoon.basket</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="cocoon_menu_basket"
+              name="Giỏ hàng"
+              parent="sale.menu_sale_config"
+              action="cocoon_basket_action"
+              sequence="10"/>
+
+</odoo>

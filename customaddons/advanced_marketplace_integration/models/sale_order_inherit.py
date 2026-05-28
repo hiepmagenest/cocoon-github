@@ -65,6 +65,8 @@ class SaleOrderInherit(models.Model):
         index=True,
         readonly=True,
     )
+    is_scanner = fields.Boolean(string='Đã quét', default=False, copy=False)
+    scan_time = fields.Datetime(string='Thời gian scan', copy=False, readonly=True)
     has_batch_label_error = fields.Boolean(
         compute='_compute_has_batch_label_error',
         store=False,
@@ -84,9 +86,18 @@ class SaleOrderInherit(models.Model):
         'cocoon.batch.order',
         string='Batch Order',
         ondelete='set null',
-        index=True,
         readonly=True,
     )
+
+    def write(self, vals):
+        if vals.get('batch_order_id'):
+            vals['scan_time'] = fields.Datetime.now()
+        result = super().write(vals)
+        if 'order_line' in vals or 'batch_order_id' in vals:
+            batches = self.mapped('batch_order_id').filtered('id')
+            if batches:
+                batches._sync_batch_order_lines()
+        return result
 
     def action_print_shipping_label_single(self):
         self.ensure_one()
@@ -163,6 +174,7 @@ class SaleOrderInherit(models.Model):
                 'Các đơn hàng sau đã bị hủy:\n%s'
             ) % ', '.join(cancelled.mapped('name')))
 
+        self.env['cocoon.batch.shipping.label']._confirm_orders_via_api(orders=self)
         self.filtered(lambda o: o.state == 'draft').action_confirm()
 
         pickings = self.mapped('picking_ids').filtered(
